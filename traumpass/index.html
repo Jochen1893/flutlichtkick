@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Traumpass</title>
+<meta name="description" content="Traumpass ist ein 3D-Fußballspiel für den Browser: zwei Ländermannschaften mit je sechs Spielern in einem vollen Stadion, bei Abendlicht, Sonne oder Regen. Gespielt wird mit Tastatur oder Touch und einer einzigen Aktionstaste, gegen den Computer, zu zweit an einem Gerät oder verbunden auf zwei Geräten. Arcade-Fußball mit Fouls, Karten, Elfmetern, Fallrückziehern und Wiederholungen der besten Szenen.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(bibliothek/barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(bibliothek/barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(bibliothek/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(bibliothek/barlow-condensed-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(bibliothek/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(bibliothek/barlow-condensed-700.woff2) format("woff2")}
+
+:root{color-scheme:light;--ink:#141c2e;--paper:#ffffff;--soft:#e8edf3;--hot:#ff5a40}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#54527e;color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;overflow:hidden;background:#54527e}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+#load{position:absolute;inset:auto 24px 24px auto;max-width:340px;background:var(--paper);padding:10px 16px;border-radius:8px}
+#cut{position:absolute;inset:0;background:var(--ink);opacity:0;pointer-events:none}
+button,select{font:600 17px/1.2 Barlow,system-ui,sans-serif;color:var(--ink);background:var(--soft);border:0;border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{background:#d6dfe9}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+/* Spielstand: eine schmale, durchsichtige Zeile in der Ecke */
+:root{--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--o:max(10px,env(safe-area-inset-top));--u:max(12px,env(safe-area-inset-bottom))}
+.board{position:absolute;left:var(--l);top:var(--o);display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:14px;background:#141c2e80;color:#fff;font:600 17px/1 "Barlow Condensed","Arial Narrow",sans-serif;pointer-events:none;white-space:nowrap}
+.board>div{display:flex;align-items:center;gap:5px}
+.board i{box-shadow:0 0 0 1px #ffffff80;width:5px;height:14px;border-radius:2px;flex:none}
+#score{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+#clock{opacity:.85;font-weight:500}
+#pause{position:absolute;right:calc(var(--r) - 8px);top:calc(var(--o) - 8px);width:44px;height:44px;padding:0;background:none;opacity:.75}
+#pause::before{content:"";display:block;width:28px;height:28px;margin:auto;border-radius:50%;background:linear-gradient(90deg,#0000 9px,#fff 9px 12px,#0000 12px 16px,#fff 16px 19px,#0000 19px) center/28px 11px no-repeat,#141c2e80}
+#msg{position:absolute;top:calc(var(--o) + 38px);left:16px;right:16px;text-align:center;font:700 clamp(20px,2.7vw,36px)/1.05 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;text-shadow:0 1px 0 #141c2e,0 2px 12px #141c2ecc;pointer-events:none;text-wrap:balance}
+#radar{position:absolute;left:50%;bottom:var(--u);width:132px;height:63px;margin-left:-66px;border-radius:6px;opacity:.55;pointer-events:none}
+body:not(.play) .board,body:not(.play) #pause,body:not(.play) #radar,body.reel #radar,body.reel #pause,body.reel .board{display:none}
+/* Bauchbinde und Statistik */
+#low{position:absolute;left:var(--l);bottom:calc(var(--u) + 8px);display:flex;align-items:stretch;border-radius:8px;overflow:hidden;background:#fff;opacity:0;transform:translateY(18px);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+#low.da{opacity:1;transform:none}
+#lz{display:grid;place-items:center;min-width:74px;font:700 44px/1 "Barlow Condensed","Arial Narrow",sans-serif;padding:0 12px}
+#low div{padding:9px 20px 10px 16px;display:grid}
+#l1{font:700 34px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+#l2{font-size:17px}
+body.tafel .board,body.tafel #pause,body.touch.play.tafel:not(.reel) #pad{display:none}
+#stat{position:absolute;left:28px;top:50%;transform:translateY(-50%);width:min(440px,calc(100% - 24px));background:#fff;border-radius:14px;overflow:hidden;pointer-events:none}
+#stat header{background:var(--ink);color:#fff;display:grid;grid-template-columns:1fr auto 1fr;gap:4px 16px;align-items:center;padding:14px 22px;font:600 23px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+#stat header b{font-size:42px;white-space:nowrap}#st1{text-align:right}#stk{grid-column:1/-1;text-align:center;font-size:19px;color:#c3cde0}
+#stat .in{padding:12px 22px 18px}
+.tore{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:15px}.tore span:last-child{text-align:right}
+.zeile{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;padding-top:8px;font-size:17px}.zeile b:nth-of-type(2){text-align:right}
+.bal{grid-column:1/-1;display:flex;gap:3px;height:8px}.bal i{border-radius:4px;box-shadow:inset 0 0 0 1px #141c2e33}
+#statm{background:var(--soft);border-radius:12px;padding:8px 14px 14px}
+/* Menü */
+#menu{position:absolute;left:0;top:0;bottom:0;width:min(100%,460px);background:var(--paper);overflow-y:auto;padding:max(18px,env(safe-area-inset-top)) 26px max(18px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:11px}
+#menu h1{font-size:56px;margin-bottom:-4px}
+#mt{font-size:26px}
+#ms{margin:-8px 0 0}#ms:empty{display:none}
+.duel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.duel label{display:grid;justify-items:center;gap:6px;background:#cfe0ee;border-radius:12px;padding:8px 10px 10px}
+.duel svg{width:76px;height:70px;display:block}
+.duel select{width:100%;background:#fff}
+.go{display:grid;gap:8px}
+.go button,#resume{font-size:19px;min-height:52px}
+#one,#resume,#join,#again{background:var(--hot)}#one:hover,#resume:hover,#join:hover,#again:hover{background:#ff7861}
+.go .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.set{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:5px 10px}
+.seg{display:flex;background:var(--soft);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border-radius:0;padding:6px 4px;font-size:16px;background:none;white-space:nowrap}
+.seg button:hover{background:#d6dfe9}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}.tools button{font-size:16px;padding:6px 12px}
+/* Beste Szenen */
+#reel{position:absolute;inset:0;cursor:pointer}
+#cap{position:absolute;left:20px;bottom:22px;max-width:calc(100% - 200px);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;font:600 22px/1.15 "Barlow Condensed","Arial Narrow",sans-serif}
+#skip{position:absolute;right:20px;bottom:22px}
+/* Hilfe */
+dialog{border:0;border-radius:14px;padding:26px 28px;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:var(--ink);background:#fff}
+dialog::backdrop{background:#141c2ea8}
+dialog h2{font-size:36px;margin-bottom:14px}dialog h3{font-size:22px;margin-bottom:2px}dialog p{margin:0}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px 30px;margin-bottom:18px}
+kbd{font:600 15px Barlow,sans-serif;background:var(--soft);border-radius:4px;padding:1px 7px}
+/* Touch */
+#pad{display:none;position:absolute;inset:0;touch-action:none}
+.zone{position:absolute;touch-action:none}
+.knob,.act{position:absolute;border-radius:50%;pointer-events:none}
+.knob{width:96px;height:96px;margin:-48px;border:2px solid #ffffff66;left:max(50%,calc(var(--l) + 60px));top:calc(100% - var(--u) - 58px);opacity:.55}
+.zone[data-k=s].on .knob{opacity:.9}
+.knob i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:#ffffff80}
+.act{width:76px;height:76px;margin:-38px;left:auto;right:calc(var(--r) + 14px);margin-right:0;top:calc(100% - var(--u) - 54px);border:3px solid #ffe14db0;background:#ffe14d26}
+.t1 .act{border-color:#46d9ffb0;background:#46d9ff26}.on .act{transform:scale(.92);background:#ffffff66}
+body.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.touch.play:not(.reel) #pad{display:block}
+#pause{z-index:3}
+@media(max-width:700px),(max-height:520px){#low{bottom:auto;top:calc(var(--o) + 38px);border-radius:6px}#lz{font-size:22px;min-width:38px;padding:0 8px}#l1{font-size:19px}#l2{font-size:13px}#low div{padding:4px 11px 5px 9px}#stat{left:var(--l);top:auto;bottom:var(--u);transform:none}#stat header{padding:8px 14px;font-size:20px}#stat header b{font-size:32px}#stat .in{padding:4px 14px 12px}.zeile{padding-top:4px;font-size:15px}#radar{width:104px;height:50px;margin-left:-52px;opacity:.5}.board{height:24px;font-size:15px;padding:0 8px;gap:6px}#score{font-size:16px}#cap{left:var(--l);bottom:var(--u);font-size:16px;padding:7px 12px;max-width:calc(100% - 170px)}#skip{right:var(--r);bottom:var(--u)}}
+@media(max-width:700px){#menu{top:30%;width:100%;border-radius:18px 18px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom))}#menu h1{font-size:48px}.duel svg{width:72px;height:68px}}
+@media(max-width:700px) and (orientation:portrait){body.touch.play #radar{bottom:auto;top:calc(var(--o) + 34px);left:var(--l);margin:0}}
+@media(prefers-reduced-motion:reduce){#cut{display:none}}
+</style></head><body>
+<div id="stage">
+ <canvas id="c" tabindex="0" aria-label="Spielfeld"></canvas>
+ <div id="cut"></div>
+ <div id="msg" role="status"></div>
+ <canvas id="radar" width="180" height="86" aria-hidden="true"></canvas>
+ <div id="pad"></div>
+ <div class="board" role="group" aria-label="Spielstand"><div><i id="f0"></i><span id="n0"></span></div><span id="score">0 : 0</span><div><span id="n1"></span><i id="f1"></i></div><span id="clock"></span></div>
+ <button id="pause" aria-label="Pause"></button>
+ <div id="reel" hidden><div id="cap"></div><button id="skip">Überspringen</button></div>
+ <div id="low"><span id="lz"></span><div><span id="l1"></span><span id="l2"></span></div></div>
+ <div id="stat" hidden><header><span id="stk"></span><span id="st0"></span><b id="sts"></b><span id="st1"></span></header><div class="in"></div></div>
+ <div id="load">Das Stadion wird aufgebaut …</div>
+ <section id="menu" aria-labelledby="mt">
+  <h1>Traumpass</h1>
+  <h2 id="mt">Wer spielt gegen wen?</h2><p id="ms" role="status"></p>
+  <div id="statm" hidden></div>
+  <button id="resume" hidden>Weiterspielen</button>
+  <div class="go"><button id="scenes" hidden>Beste Szenen</button><button id="again" hidden>Revanche</button><button id="leave" hidden>Verbindung beenden</button></div>
+  <div class="duel"><label><span id="ka"></span><select id="ta" aria-label="Erste Mannschaft"></select></label><label><span id="kb"></span><select id="tb" aria-label="Zweite Mannschaft"></select></label></div>
+  <div class="go" id="row1"><button id="join" hidden></button><button id="one">Gegen den Computer</button><div class="pair"><button id="two">Zu zweit hier</button><button id="net">Auf zwei Geräten</button></div></div>
+  <div class="set">
+   <span>Gegner</span><div class="seg" id="lv"><button data-v="0">Leicht</button><button data-v="1">Mittel</button><button data-v="2">Schwer</button></div>
+   <span>Tempo</span><div class="seg" id="sp"><button data-v="0">Langsam</button><button data-v="1">Normal</button><button data-v="2">Schnell</button></div>
+   <span>Halbzeit</span><div class="seg" id="ln"><button data-v="60">1 Min.</button><button data-v="120">2 Min.</button><button data-v="180">3 Min.</button></div>
+   <span>Wetter</span><div class="seg" id="md"><button data-v="0">Abend</button><button data-v="1">Sonne</button><button data-v="2">Regen</button></div>
+   <span>Kamera</span><div class="seg" id="zm"><button data-v="0">Nah</button><button data-v="1">Weit</button></div>
+   <span>Minikarte</span><div class="seg" id="mk"><button data-v="0">Aus</button><button data-v="1">An</button></div>
+   <span>Grafik</span><div class="seg" id="gq"><button data-v="0">Auto</button><button data-v="1">Schön</button><button data-v="2">Flüssig</button></div>
+  </div>
+  <div class="tools"><button id="how">So geht’s</button><button id="snd" aria-pressed="true">Ton an</button><button id="fan" aria-pressed="true">Fangesang an</button><button id="tst">Tontest</button><button id="voc" hidden>Sprecher an</button><button id="full">Vollbild</button></div>
+ </section>
+ <dialog id="help" aria-labelledby="ht"><h2 id="ht">So geht’s</h2><div class="help">
+  <div><h3>Allein</h3><p>Laufen mit den <kbd>Pfeiltasten</kbd>, alles andere mit der <kbd>Leertaste</kbd>. <kbd>P</kbd> macht Pause.</p></div>
+  <div><h3>Zu zweit an einer Tastatur</h3><p>Erste: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> und <kbd>Leertaste</kbd>. Zweite: <kbd>Pfeiltasten</kbd> und <kbd>Enter</kbd>.</p></div>
+  <div><h3>Mit Ball</h3><p>Tippen: Pass in Laufrichtung, vor dem Tor ein Schuss. Halten: fester Schuss, vom Flügel eine hohe Flanke, sonst ein langer Ball. Der Ring am Fuß zeigt die Kraft. Ist er rot, fliegt der Schuss leicht drüber.</p></div>
+  <div><h3>Einwurf</h3><p>Richtung lenken, dann drücken. Tippen wirft kurz, halten weit.</p></div>
+  <div><h3>Elfmeter</h3><p>Links oder rechts lenken wählt die Ecke. Tippen schießt flach, halten schießt härter und höher. Ist der Kreis rot, geht der Ball oft drüber. Im Tor lenkst Du beim Schuss in die Ecke, in die der Torwart springen soll.</p></div>
+  <div><h3>Super-Dribbling</h3><p>Mit Ball dreimal schnell hin und her lenken, auch mitten im Lauf. Mit etwas Glück wird dem Gegner schwindlig, und er torkelt. Danach ist fünf Sekunden Pause: Wer es sofort wieder versucht, stolpert oft über die eigenen Füße.</p></div>
+  <div><h3>Ohne Ball</h3><p>Du lenkst immer den Spieler am Ball. Lässt Du los, läuft er von selbst hin. Taste drücken heißt grätschen: je länger gehalten, desto härter und desto eher gibt es Karten.</p></div>
+  <div><h3>Hohe Bälle</h3><p>Taste drücken, wenn der Ball in der Luft kommt: Kopfball. Wer dabei vom Tor weg läuft, macht einen Fallrückzieher.</p></div>
+  <div><h3>Auf dem Handy</h3><p>Links lenken, rechts drücken. Am besten quer halten. Zu zweit hier hat jeder eine Bildschirmhälfte.</p><p id="fsh" hidden>Am iPhone gibt es die Vollbild-Taste nicht, weil Apple das dort nur für Videos erlaubt. Das Spiel nutzt trotzdem die ganze verfügbare Fläche.</p></div>
+  <div><h3>Auf zwei Geräten</h3><p>Einer tippt „Auf zwei Geräten“ und schickt den Link dem anderen. Der öffnet ihn und tippt „Mitspielen“. Eine Anmeldung braucht Ihr nicht.</p></div>
+  <div><h3>Regeln</h3><p>Zwei Halbzeiten mit Seitenwechsel, Freistoß, Elfmeter, Gelb und Rot. Abseits gibt es nicht. Nach dem Abpfiff laufen die besten Szenen.</p></div>
+ </div><button id="hx">Schließen</button></dialog>
+</div>
+<script>window.RAUM={name:"pass",...window.RAUM}</script><script src="../online/peerjs.min.js"></script><script src="../online/raum.js"></script>
+<script type="importmap">{"imports":{"three":"./bibliothek/three.module.min.js"}}</script>
+<script type="module" src="js/spiel.js" onerror="document.getElementById('load').textContent='Das Spiel konnte nicht vollständig geladen werden. Bitte die Seite neu laden.'"></script>
+</body></html>

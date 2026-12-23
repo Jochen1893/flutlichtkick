@@ -1,0 +1,7 @@
+Sprüche, Fanrufe und Torrufe (shower, warn, tor, trouble0-7, chant0-7): selbst eingesprochen für dieses Spiel.
+fans.mp3: Ton aus selbst gefilmten Stadionvideos.
+musik.mp3: eigene Komposition. raunen.mp3: aus den CC0-Stimmen Thorsten-Voice und Kerstin.
+
+Publikum in cheer.mp3, gemeinfrei (PDSounds, über Wikimedia Commons):
+- "Clapping hurray" von starlite, https://commons.wikimedia.org/wiki/File:Clapping_hurray.ogg
+- "Slow starting applause" von stephan, https://commons.wikimedia.org/wiki/File:Slow_starting_applause.ogg
