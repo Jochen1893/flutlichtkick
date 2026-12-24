@@ -1,4 +1,4 @@
-Sprüche, Fanrufe und Torrufe (shower, warn, tor, trouble0-7, chant0-7): selbst eingesprochen für dieses Spiel.
+Kommentator, Fanrufe und das „Ja!“ im Torjubel: Computerstimme Thorsten-Voice, CC0, https://github.com/thorstenMueller/Thorsten-Voice.
 fans.mp3: Ton aus selbst gefilmten Stadionvideos.
 musik.mp3: eigene Komposition. raunen.mp3: aus den CC0-Stimmen Thorsten-Voice und Kerstin.
 

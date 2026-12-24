@@ -1,6 +1,7 @@
 // Stadion von Traumpass: Rasen, Ränge, Publikum, Dach, Flutlicht, Himmel, Tore, Banden.
 // Maße: 10 Einheiten = 1 Meter. x längs, z quer (positiv = zur Kamera), y nach oben. Spielfeld ±280 × ±120.
 import * as T from 'three';
+import{HAUT,TAFEL,NETZ}from'./leute.js';
 export const HX=280,HZ=120,GOAL=30,GH=24,DEEP=17;
 const C=h=>new T.Color(h),{sin,cos,abs,PI,min,max,random:rnd}=Math;
 const canvas=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
@@ -99,24 +100,24 @@ export function buildStadium(scene,ren,low){
  {const m=new T.InstancedMesh(new T.BoxGeometry(2.2,2.2,76),new T.MeshStandardMaterial({color:'#aeb7c6',roughness:.6}),60),mf=m.clone(),o=new T.Object3D;let a=0,b=0;for(const p of outline(64)){o.position.set(p[0]+p[2]*(U0+44),RY-3,p[1]+p[3]*(U0+44));o.lookAt(p[0]+p[2]*900,RY+130,p[1]+p[3]*900);o.updateMatrix();p[3]>.1?m.setMatrixAt(a++,o.matrix):mf.setMatrixAt(b++,o.matrix)}m.count=a;mf.count=b;m.frustumCulled=mf.frustumCulled=false;near.add(m);far.add(mf)}
 
  /* ---- Publikum: eine kleine Figur, tausendfach, Bewegung im Shader ---- */
- const fan=(()=>{const pos=[],nor=[],part=[],add=(g,k)=>{g=g.index?g.toNonIndexed():g;pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)part.push(k)};
+ // fein = vordere Reihen, sonst einfacher; Rumpf, Kopf und Haare stammen von der Spielerfigur
+ const fan=fein=>{const pos=[],nor=[],part=[],add=(g,k)=>{g=g.index?g.toNonIndexed():g;pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)part.push(k)};
+  const netz=([P,N,I],k)=>{const g=new T.BufferGeometry,h=a=>new T.Float32BufferAttribute(a.map(v=>v/100),3);g.setAttribute('position',h(P));g.setAttribute('normal',h(N));g.setIndex(I);add(g,k)};
   // Schlauch aus Ellipsenringen [x,y,z,rx,rz], Normalen weich
   const rohr=(R,n)=>{const g=new T.BufferGeometry,P=[],I=[];for(const[x,y,z,a,b]of R)for(let i=0;i<n;i++){const w=(i+.5)*2*PI/n;P.push(x+sin(w)*a,y,z+cos(w)*b)}for(let r=0;r<R.length-1;r++)for(let i=0;i<n;i++){const j=(i+1)%n,u=r*n+i,v=r*n+j;I.push(u,v,u+n,v,v+n,u+n)}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g};
-  const kugel=(d,f)=>{const g=new T.IcosahedronGeometry(1,d),q=g.attributes.position.array,n=new Float32Array(q.length);for(let i=0;i<q.length;i+=3){n[i]=q[i];n[i+1]=q[i+1];n[i+2]=q[i+2];f(q,i)}g.setAttribute('normal',new T.Float32BufferAttribute(n,3));return g};
-  add(rohr([[0,2.1,0,1.08,.70],[0,3.3,.02,1.00,.66],[0,4.75,.08,1.36,.82],[0,5.66,0,1.46,.62],[0,6.14,-.06,.70,.48],[0,6.9,.04,.44,.42]],low?6:8),0);
-  // Kopf: schmaleres Kinn, flaches Gesicht, Nase
-  add(kugel(low?0:1,(q,i)=>{const[x,y,z]=[q[i],q[i+1],q[i+2]],k=y<0?1+.30*y:1;q[i]=x*.76*k;q[i+1]=7.72+y*1.02;q[i+2]=.10+z*.88*(z>0?.92+.08*k:1)+(z>.8&&abs(x)<.3&&abs(y)<.35?.14:0)}),1);
-  // Haare: Halbschale, unten offen; der Rand wird je nach Frisur nach hinten verlängert
-  {const g=kugel(low?0:1,(q,i)=>{const[x,y,z]=[q[i],q[i+1],q[i+2]];q[i]=x*.85;q[i+1]=8.02+y*.86;q[i+2]=-.12+z*.95}),q=g.attributes.position.array,n=g.attributes.normal.array,P=[],N=[];for(let i=0;i<q.length;i+=9){const y=(q[i+1]+q[i+4]+q[i+7])/3,z=(q[i+2]+q[i+5]+q[i+8])/3;if(y<8.02-.55*(z<.1)&&!low||low&&z>.4&&y<8)continue;for(let k=0;k<9;k++){P.push(q[i+k]);N.push(n[i+k])}}const h=new T.BufferGeometry;h.setAttribute('position',new T.Float32BufferAttribute(P,3));h.setAttribute('normal',new T.Float32BufferAttribute(N,3));add(h,3)}
-  // Arme hängen im Netz gerade herunter; Schulter und Ellbogen beugt der Shader. Hand als Fäustling
-  for(const q of[1,-1]){add(rohr([[q*1.40,1.72,0,.13,.20],[q*1.40,2.45,0,.25,.30],[q*1.40,4.02,0,.36,.38],[q*1.40,5.95,0,.40,.42]],low?4:5),2);add(rohr([[q*.56,-.6,.12,.42,.46],[q*.54,2.4,0,.56,.62]],low?4:5),4)}
-  add(rohr([[0,6.02,.02,.94,.80],[0,6.62,.06,.80,.74]],low?5:6),5);
+  if(fein)netz(NETZ.rumpff,0);else add(rohr([[0,2,0,1.12,.80],[0,4.6,.10,1.30,.88],[0,5.95,0,1.42,.62],[0,6.42,-.08,.56,.46]],low?5:6),0);
+  netz(fein?NETZ.kopff:NETZ.kopfg,1);netz(fein?NETZ.haarf:NETZ.haarg,3);
+  // Arme hängen im Netz gerade herunter (y = Abstand von der Schulter); Schulter und Ellbogen beugt der Shader
+  const AR=fein?[[-.40,.17,.17],[-.20,.38,.40],[.25,.44,.46],[1.3,.37,.39],[2.1,.31,.335],[2.9,.275,.29],[3.75,.17,.19],[4.15,.15,.33],[4.6,.13,.32],[5.0,.07,.18]]:low?[[-.25,.38,.40],[2.08,.31,.33],[4.9,.12,.22]]:[[-.25,.38,.40],[2.08,.31,.33],[3.8,.18,.22],[4.9,.12,.24]];
+  for(const q of[1,-1]){add(rohr(AR.map(([s,a,b])=>[q*1.5,10-s,0,a,b]).reverse(),fein?6:4),2);add(rohr([[q*.60,-1,.12,.50,.54],[q*.58,2.4,0,.66,.76]],fein?6:low?3:4),4)}
+  add(rohr([[0,6.16,-.05,.92,.80],[0,6.74,-.02,.66,.64]],fein?10:low?4:5),5);
   // Pappe für die Choreo in den Kurven
   add(new T.PlaneGeometry(low?8.2:6.2,5.2).translate(0,10.9,1),6);
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('part',new T.Float32BufferAttribute(part,1));return g})();
- const fanM=new T.MeshLambertMaterial();fanM.onBeforeCompile=s=>{Object.assign(s.uniforms,{time:S.time,joy:S.joy,wave:S.wave,cho:S.cho,choC:S.choC,ball:S.ball});
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('part',new T.Float32BufferAttribute(part,1));return g},fanG=[fan(false),low?null:fan(true)];
+ const tafel=new T.Texture;tafel.colorSpace=T.SRGBColorSpace;tafel.anisotropy=4;createImageBitmap(new Blob([Uint8Array.from(atob(TAFEL),c=>c.charCodeAt(0))],{type:'image/webp'}),{imageOrientation:'flipY'}).then(b=>{tafel.image=b;tafel.flipY=false;tafel.needsUpdate=true}).catch(e=>console.warn('Gesichter',e));
+ const fanM=new T.MeshLambertMaterial();fanM.onBeforeCompile=s=>{Object.assign(s.uniforms,{time:S.time,joy:S.joy,wave:S.wave,cho:S.cho,choC:S.choC,ball:S.ball,tafel:{value:tafel}});
   s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-   attribute float part;attribute vec3 iC,iS;attribute vec4 iP;uniform float time,wave,cho;uniform vec2 joy,ball;uniform vec3 choC[4];varying vec3 vC,vL;varying vec4 vF;varying vec3 vH;
+   attribute float part;attribute vec3 iC,iS;attribute vec4 iP;uniform float time,wave,cho;uniform vec2 joy,ball;uniform vec3 choC[4];varying vec3 vC,vL;varying vec4 vF;varying vec3 vH;varying vec2 vG;
    vec3 haarF(float h){return h>.90?vec3(.36,.34,.33):h>.76?vec3(.36,.23,.09):h>.66?vec3(.22,.075,.025):mix(vec3(.018,.012,.010),vec3(.095,.052,.026),h*1.5);}`)
   .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
    vec3 tp=position,ort=instanceMatrix[3].xyz;float hier=iP.y<.5?joy.x:iP.y<1.5?joy.y:.25*max(joy.x,joy.y),dort=iP.y<.5?joy.y:iP.y<1.5?joy.x:0.;
@@ -134,44 +135,42 @@ export function buildStadium(scene,ren,low){
     vec3 u1=vec3((.42+.35*hb)*sd+.12*sin(time*5.+iP.x),1.,.16),u2=vec3((.10+.30*hc)*sd+.32*sin(time*7.+iP.x),1.,.10);
     if(hc<.28){u1=vec3(.55*sd,.55,.45);u2=vec3(-.05*sd,1.,.05);}else if(hc<.46&&sd<0.){u1=vec3(-.2,-1.,.25);u2=vec3(.15,-.5,.9);}
     d1=normalize(mix(d1,u1,up));d2=normalize(mix(d2,u2,up));if(zeig>.02){d1=normalize(vec3(.35*sd,1.,.2));d2=normalize(vec3(.05*sd,1.,.1));}
-    float len=5.75-position.y;vec3 J=vec3(sd*1.38,5.60,0.),D=len<1.8?d1:d2,b=J+d1*min(len,1.73)+d2*max(0.,len-1.73),X=normalize(cross(vec3(.0,.12,1.),D)),Z=cross(D,X);
-    tp=b+X*(position.x-sd*1.40)+Z*position.z;objectNormal=normalize(X*normal.x-D*normal.y+Z*normal.z);}
+    float len=10.-position.y,k=smoothstep(1.75,2.40,len);vec3 J=vec3(sd*1.34,5.92,0.),D=normalize(mix(d1,d2,k)),b=J+d1*min(len,2.08)+d2*max(0.,len-2.08),X=normalize(cross(vec3(.0,.12,1.),D)),Z=cross(D,X);b-=normalize(d1-d2+vec3(0.,0.,-.001))*0.+(d2-d1)*-.16*k*(1.-k);
+    tp=b+X*(position.x-sd*1.5)+Z*position.z;objectNormal=normalize(X*normal.x-D*normal.y+Z*normal.z);}
    // Kopf folgt dem Ball
    if(part>.5&&part<3.5&&(part<1.5||part>2.5)){float wi=atan(ball.x-ort.x,ball.y-ort.z)-atan(instanceMatrix[2].x,instanceMatrix[2].z)+.22*sin(time*.5+iP.x*3.);wi=clamp(atan(sin(wi),cos(wi)),-.95,.95)*step(.10,hb);float c=cos(wi),q=sin(wi),ne=.10*sin(time*.9+iP.x)-.42*weh+.18*up;
     if(part>2.5){// Frisuren: kurz, lang, Glatze, Mütze
-     if(h4>.90&&fr<.5)tp=mix(tp,vec3(0.,7.8,-.1),.35);else if(fr>.5&&position.y<8.1&&position.z<.35){tp.y-=(1.05+.9*hc)*smoothstep(8.1,7.6,position.y);tp.xz*=1.06;}else if(hc>.80){tp.y=8.05+(position.y-8.05)*1.18;tp.xz*=1.05;}}
-    tp=vec3(0.,6.75,0.)+(tp-vec3(0.,6.75,0.))*vec3(.90,.88,.90);tp.xz=mat2(c,-q,q,c)*tp.xz;objectNormal.xz=mat2(c,-q,q,c)*objectNormal.xz;tp.z+=(tp.y-7.)*ne*-1.;}
+     if(h4>.90&&fr<.5)tp=mix(tp,vec3(0.,7.7,-.1),.35);else if(fr>.5&&position.y<8.0&&position.z<.30){tp.y-=(1.05+.9*hc)*smoothstep(8.0,7.5,position.y);tp.xz*=1.04;}else if(hc>.80){tp.y=7.95+(position.y-7.95)*1.10;tp.xz*=1.04;}}
+    c=mix(1.,c,smoothstep(6.3,6.9,position.y));q*=smoothstep(6.3,6.9,position.y);tp.xz=mat2(c,-q,q,c)*tp.xz;objectNormal.xz=mat2(c,-q,q,c)*objectNormal.xz;tp.z+=(tp.y-7.)*ne*-1.;}
    if(part<.5){tp.x*=mix(1.,.86,fr);tp.xz*=1.+.16*step(.8,hc)*smoothstep(5.6,3.4,position.y);}
    if(part>5.5){if(zeig<.02)tp=vec3(0.,5.6,0.);else{tp.y=10.9+(position.y-10.9)*zeig+.35*sin(time*2.4-ort.z*.06);tp.x*=zeig;}}else if(part>4.5&&iP.z<.55)tp=vec3(0.,5.6,0.);
    if(part<5.5||zeig>.02){tp.y+=up*huf*1.5*hier+w*1.4;tp.x+=sin(time*(.7+iP.z)+iP.x)*.20*smoothstep(0.,8.,position.y);}`)
-  .replace('#include <begin_vertex>',`vec3 transformed=tp;vL=position;vF=vec4(part,h4,hb,iP.z);
+  .replace('#include <begin_vertex>',`vec3 transformed=tp;vL=position;vF=vec4(part,h4,hb,iP.z);vG=vec2(floor(iP.x),max(max(up,weh*.8),step(.93,hc)));
    vec3 haar=haarF(h4);bool muetze=hc>.80&&fr<.5;
    vC=part<.5?iC:part<1.5?iS:part<2.5?iC:part<3.5?(muetze?iC*1.25+.03:haar):part<4.5?mix(vec3(.030,.040,.075),vec3(.075,.068,.055),step(.7,hc))*(1.+iP.z):iC*1.5;vH=part<1.5&&part>.5?haar:iS;
    if(part>5.5){bool r=ort.x>0.;vec3 a=r?choC[2]:choC[0],b=r?choC[3]:choC[1];float q=fract((ort.z+112.)/64.);vC=q<.42?a:q<.5?vec3(.85):q<.92?b:vec3(.85);vC*=.92+.16*fract(iP.x*3.7);}
-   vC*=part>1.5&&part<2.5?mix(.62,1.,smoothstep(2.,5.6,tp.y)):mix(.40,1.,smoothstep(.5,6.2,position.y));vH*=part>1.5&&part<2.5?mix(.62,1.,smoothstep(2.,5.6,tp.y)):1.;`);
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vC,vL;varying vec4 vF;varying vec3 vH;').replace('#include <color_fragment>',`vec3 c=vC;float px=fwidth(vL.y),nah=1.-smoothstep(.10,.38,px),st=vF.w;
+   vC*=part>1.5&&part<2.5?mix(.62,1.,smoothstep(2.,5.6,tp.y)):mix(.40,1.,smoothstep(.5,6.0,position.y));vH*=part>1.5&&part<2.5?mix(.62,1.,smoothstep(2.,5.6,tp.y)):1.;`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vC,vL;varying vec4 vF;varying vec3 vH;varying vec2 vG;uniform sampler2D tafel;').replace('#include <color_fragment>',`vec3 c=vC;float px=fwidth(vL.y),nah=1.-smoothstep(.10,.38,px),st=vF.w;
    if(vF.x<.5){// Kleidung: Trikot mit Streifen, Jacke mit Reißverschluss, Schal vorn
-    bool vorn=vL.z>0.;if(st>.12&&st<.24)c*=mix(1.,mix(.45,1.,smoothstep(.40,.60,abs(fract(vL.y*.62)*2.-1.))),nah);else if(st>.72)c*=mix(1.,1.-.55*smoothstep(.10,.03,abs(vL.x))*step(0.,vL.z),nah)*(1.-.35*smoothstep(4.1,4.0,vL.y)*step(3.9,vL.y));
+    bool vorn=vL.z>0.;if(st>.12&&st<.24)c*=mix(1.,mix(.45,1.,smoothstep(.40,.60,abs(fract(vL.y*.62)*2.-1.))),nah);else if(st>.72)c*=mix(1.,1.-.55*smoothstep(.10,.03,abs(vL.x))*step(0.,vL.z),nah);
     if(st>.55&&st<.72&&vorn){float d=abs(abs(vL.x)-.45);c=mix(c,mix(vec3(.52,.50,.46),vC*.5+vec3(.10,.02,.02),step(.45,fract(vL.y*.9))),smoothstep(.26,.18,d)*step(3.7,vL.y));}
-    c=mix(c,vH,smoothstep(6.22,6.34,vL.y));c*=.86+.22*sin(vL.y*3.1+vL.x*2.3+st*40.)*sin(vL.x*3.7-vL.y*1.3+st*17.)*nah+.10;}
-   else if(vF.x<1.5){// Gesicht: Augen, Brauen, Mund, Wangen
-    vec2 q=vL.xy-vec2(0.,7.72);float f=step(.25,vL.z)*nah,x=abs(q.x);c=mix(c,vH,f*.65*smoothstep(.055,.02,abs(q.y-.345+.25*(x-.28)*(x-.28)*4.)+max(0.,abs(x-.29)-.14)));
-    c=mix(c,vec3(.62,.58,.54),f*smoothstep(.10,.07,length((vec2(x,q.y)-vec2(.28,.14))*vec2(.80,1.9))));c=mix(c,vec3(.02,.014,.01),f*smoothstep(.055,.035,length((vec2(x,q.y)-vec2(.28,.14))*vec2(1.,1.))));
-    c*=1.-.22*f*smoothstep(.22,.10,length((vec2(x,q.y)-vec2(.27,.18))*vec2(.8,1.)));c*=mix(vec3(1.),vec3(1.05,.84,.80),f*smoothstep(.32,.05,length(vec2(x,q.y)-vec2(.42,-.18))));c*=1.-.30*f*smoothstep(.13,.02,length((q-vec2(0.,-.25))*vec2(.8,1.4)));
-    c=mix(c,c*vec3(.62,.30,.28),f*smoothstep(.10,.05,length((q-vec2(0.,-.46))*vec2(.42,1.35))));if(vF.y<.30&&vF.z<.62)c=mix(c,vH,.50*step(.1,vL.z)*smoothstep(-.22,-.36,q.y)*smoothstep(.05,.10,length((q-vec2(0.,-.46))*vec2(.5,1.2))));}
-   else if(vF.x<2.5)c=mix(c,vH,vF.z>.45&&st<.5?smoothstep(4.62,4.50,vL.y):smoothstep(2.62,2.50,vL.y));
+    c*=.86+.22*sin(vL.y*3.1+vL.x*2.3+st*40.)*sin(vL.x*3.7-vL.y*1.3+st*17.)*nah+.10;}
+   else if(vF.x<1.5){// Gesicht aus der Bildtafel, je Person eins von acht, zur Hälfte gespiegelt; beim Jubel die untere Reihe
+    float u=clamp(vL.x/1.176,-.488,.488)*(vF.z>.5?-1.:1.)+.5;vec2 t=vec2((vG.x+u)/8.,(clamp((vL.y-6.827)/1.749+.0,.012,.988)+step(vG.y,.45))*.5);
+    c=mix(c,texture2D(tafel,t).rgb*1.0,smoothstep(.02,.26,vL.z)*smoothstep(6.84,6.93,vL.y));}
+   else if(vF.x<2.5)c=mix(c,vH,vF.z>.45&&st<.5?smoothstep(8.72,8.64,vL.y):smoothstep(6.32,6.24,vL.y));
    else if(vF.x<3.5)c*=1.+nah*.30*sin(atan(vL.x,vL.z+.1)*24.+vL.y*3.);
    else if(vF.x>4.5&&vF.x<5.5)c=mix(vC*.35+vec3(.10,.02,.02),vec3(.52,.50,.46),step(.5,fract(vL.x*1.3+.1)));
    diffuseColor.rgb=c;`)};
- const seats=[];const gap=low?7.4:5;for(const[prof,rows,o0,y0,dx,dy]of[[0,RL,3,9,8.6,4.7],[1,9,U0+3,UY,8,6]])for(let k=0;k<rows;k++){const l=outline(gap),n=l.length;l.forEach((p,i)=>{if((i+k*3)%26<1||rnd()<.05)return;const c=p[2]&&p[3];if(c&&i%1)return;const d=o0+k*dx,z=l[(i+1)%n],m=c?max(1,Math.round((BR+d)/BR*(low?.7:.9))):1;
+ const RF=low?0:3,seats=[];const gap=low?7.4:5;for(const[prof,rows,o0,y0,dx,dy]of[[0,RL,3,9,8.6,4.7],[1,9,U0+3,UY,8,6]])for(let k=0;k<rows;k++){const l=outline(gap),n=l.length;l.forEach((p,i)=>{if((i+k*3)%26<1||rnd()<.05)return;const c=p[2]&&p[3];if(c&&i%1)return;const d=o0+k*dx,z=l[(i+1)%n],m=c?max(1,Math.round((BR+d)/BR*(low?.7:.9))):1;
   // in den Ecken wächst der Abstand nach oben hin, dort rücken Zuschauer dazwischen
-  for(let j=0;j<m;j++){const t=(rnd()-.5)*1.6,v=j/m,X=p[0]+(z[0]-p[0])*v,Z=p[1]+(z[1]-p[1])*v,nx=p[2]+(z[2]-p[2])*v,nz=p[3]+(z[3]-p[3])*v;seats.push([X+nx*d-nz*t,y0+k*dy,Z+nz*d+nx*t,Math.atan2(-nx,-nz),i/n,p[3]>.1])}})}
+  for(let j=0;j<m;j++){const t=(rnd()-.5)*1.6,v=j/m,X=p[0]+(z[0]-p[0])*v,Z=p[1]+(z[1]-p[1])*v,nx=p[2]+(z[2]-p[2])*v,nz=p[3]+(z[3]-p[3])*v;seats.push([X+nx*d-nz*t,y0+k*dy,Z+nz*d+nx*t,Math.atan2(-nx,-nz),i/n,p[3]>.1,!prof&&k<RF])}})}
  for(let i=seats.length-1;i>0;i--){const j=rnd()*(i+1)|0;[seats[i],seats[j]]=[seats[j],seats[i]]}
- const crowds=[];const SK=['#e6b592','#d9a078','#a86f48','#6d452c'].map(C);
+ const crowds=[];const SK=HAUT.map(q=>new T.Color(`rgb(${q})`));
  // In Blöcke geteilt: Was nicht im Bild ist, wird auch nicht gezeichnet
  const BL=20,block=s=>Math.min(BL-1,(Math.atan2(s[2]*1.6,s[0])/(2*PI)+.5)*BL|0);
- for(let bl=0;bl<2*BL;bl++){const nearSide=bl<BL,l=seats.filter(s=>s[5]==nearSide&&block(s)==bl%BL);if(!l.length)continue;const m=new T.InstancedMesh(fan.clone(),fanM,l.length),iC=new Float32Array(l.length*3),iS=iC.slice(),iP=new Float32Array(l.length*4),o=new T.Object3D;
-  l.forEach((s,i)=>{o.position.set(s[0],s[1],s[2]);o.rotation.y=s[3]+(rnd()-.5)*.5;o.scale.setScalar(.88+rnd()*.2);o.updateMatrix();m.setMatrixAt(i,o.matrix);SK[rnd()*rnd()*4|0].toArray(iS,i*3);const side=s[0]<0?0:1;iP.set([rnd()*9,rnd()<.78?side:2,rnd(),s[4]],i*4)});
+ for(let bl=0;bl<4*BL;bl++){const nearSide=bl%(2*BL)<BL,vorn=bl>=2*BL,l=seats.filter(s=>s[5]==nearSide&&s[6]==vorn&&block(s)==bl%BL);if(!l.length)continue;const m=new T.InstancedMesh(fanG[vorn?1:0].clone(),fanM,l.length),iC=new Float32Array(l.length*3),iS=iC.slice(),iP=new Float32Array(l.length*4),o=new T.Object3D;
+  l.forEach((s,i)=>{o.position.set(s[0],s[1],s[2]);o.rotation.y=s[3]+(rnd()-.5)*.5;o.scale.setScalar(.88+rnd()*.2);o.updateMatrix();m.setMatrixAt(i,o.matrix);const wer=rnd()*7.999;SK[wer|0].toArray(iS,i*3);const side=s[0]<0?0:1;iP.set([wer,rnd()<.78?side:2,rnd(),s[4]],i*4)});
   m.geometry.setAttribute('iC',new T.InstancedBufferAttribute(iC,3));m.geometry.setAttribute('iS',new T.InstancedBufferAttribute(iS,3));m.geometry.setAttribute('iP',new T.InstancedBufferAttribute(iP,4));m.computeBoundingSphere();m.boundingSphere.radius+=8;(nearSide?near:far).add(m);crowds.push(m)}
  const NEUTRAL=['#e9e6df','#39405a','#8a93a8','#c2543f','#2d6f86','#d9b36a','#50405e','#1d2331'].map(C);
  function dressFans(kits){[0,1].forEach(t=>{S.choC.value[t*2].set(kits[t].J);S.choC.value[t*2+1].set(kits[t].A)});bankM.forEach((m,t)=>m.color.set(kits[t].J));for(const m of crowds){const a=m.geometry.attributes.iC,p=m.geometry.attributes.iP;for(let i=0;i<a.count;i++){const t=p.getY(i),q=rnd(),c=t<1.5&&q<.68?C(q<.5?kits[t].J:kits[t].A):NEUTRAL[rnd()*8|0].clone();c.multiplyScalar(.42+rnd()*.38);a.setXYZ(i,c.r,c.g,c.b)}a.needsUpdate=true}
@@ -229,8 +228,8 @@ export function buildStadium(scene,ren,low){
  for(const x of[-HX,HX])for(const z of[-HZ,HZ]){const m=new T.Mesh(new T.CylinderGeometry(.3,.3,15,6),post);m.position.set(x,7.5,z);m.castShadow=true;const f=new T.Mesh(new T.PlaneGeometry(6,4.4,4,1).translate(3,0,0),new T.MeshLambertMaterial({color:'#ff5a40',side:T.DoubleSide}));f.position.y=5;m.add(f);scene.add(m);nets.push&&(m.userData.f=f);flags.corner??=[];flags.corner.push(f)}
 
  /* ---- Licht ---- */
- const sun=new T.DirectionalLight('#fff',3);sun.castShadow=true;const q=low?1024:2048;sun.shadow.mapSize.set(q,q);Object.assign(sun.shadow.camera,{left:-230,right:230,top:170,bottom:-170,near:50,far:800});sun.shadow.bias=-.0006;sun.shadow.normalBias=.35;sun.shadow.radius=low?2:3;scene.add(sun,sun.target);
- const fill=new T.DirectionalLight('#bcd2ff',.8);fill.position.set(200,180,-160);scene.add(fill,fill.target);if(!low){fill.castShadow=true;fill.shadow.mapSize.set(1024,1024);Object.assign(fill.shadow.camera,{left:-230,right:230,top:170,bottom:-170,near:50,far:800});fill.shadow.bias=-.0008;fill.shadow.normalBias=.5;fill.shadow.radius=3}const hemi=new T.HemisphereLight('#fff','#486',1);scene.add(hemi);scene.fog=new T.Fog('#667',650,2100);
+ const sun=new T.DirectionalLight('#fff',3);sun.castShadow=true;const q=low?1024:2048;sun.shadow.mapSize.set(q,q);Object.assign(sun.shadow.camera,{left:-230,right:230,top:170,bottom:-170,near:50,far:800});sun.shadow.bias=-.0011;sun.shadow.normalBias=.85;sun.shadow.radius=2;scene.add(sun,sun.target);
+ const fill=new T.DirectionalLight('#bcd2ff',.8);fill.position.set(200,180,-160);scene.add(fill,fill.target);if(!low){fill.castShadow=true;fill.shadow.mapSize.set(1024,1024);Object.assign(fill.shadow.camera,{left:-230,right:230,top:170,bottom:-170,near:50,far:800});fill.shadow.bias=-.0008;fill.shadow.normalBias=1.1;fill.shadow.radius=2.5}const hemi=new T.HemisphereLight('#fff','#486',1);scene.add(hemi);scene.fog=new T.Fog('#667',650,2100);
  // Regen
  const RN=low?500:1200,rp=new Float32Array(RN*6);for(let i=0;i<RN;i++){const x=rnd(),y=rnd(),z=rnd();rp.set([x,y,z,x,y,z],i*6)}const rk=new Float32Array(RN*2).map((_,i)=>i%2);const rg=new T.BufferGeometry();rg.setAttribute('position',new T.BufferAttribute(rp,3));rg.setAttribute('k',new T.BufferAttribute(rk,1));
  const rain=new T.LineSegments(rg,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{time:S.time,c:{value:new T.Vector3}},vertexShader:'attribute float k;uniform float time;uniform vec3 c;varying float a;void main(){vec3 p=position;p.y=fract(p.y-time*1.5);p=vec3(p.x*520.-260.+c.x,p.y*200.+k*9.,p.z*420.-210.+c.z);p.x+=k*1.4;a=k;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',fragmentShader:'varying float a;void main(){gl_FragColor=vec4(.78,.86,.95,.30*a);}'}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);
