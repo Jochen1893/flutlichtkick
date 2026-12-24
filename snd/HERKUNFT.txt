@@ -1,4 +1,4 @@
-Sprüche, Fanrufe und Torrufe: selbst eingesprochen für dieses Spiel.
+Kommentator, Anfeuerung und Torruf: Computerstimme Thorsten-Voice, CC0, https://github.com/thorstenMueller/Thorsten-Voice.
 fans.mp3: Ton aus selbst gefilmten Stadionvideos.
 
 Publikum in cheer.mp3, gemeinfrei (PDSounds, über Wikimedia Commons):
