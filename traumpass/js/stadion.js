@@ -115,9 +115,11 @@ export function buildStadium(scene,ren,low){
   for(let j=0;j<m;j++){const t=(rnd()-.5)*1.6,v=j/m,X=p[0]+(z[0]-p[0])*v,Z=p[1]+(z[1]-p[1])*v,nx=p[2]+(z[2]-p[2])*v,nz=p[3]+(z[3]-p[3])*v;seats.push([X+nx*d-nz*t,y0+k*dy,Z+nz*d+nx*t,Math.atan2(-nx,-nz),i/n,p[3]>.1])}})}
  for(let i=seats.length-1;i>0;i--){const j=rnd()*(i+1)|0;[seats[i],seats[j]]=[seats[j],seats[i]]}
  const crowds=[];const SK=['#e6b592','#d9a078','#a86f48','#6d452c'].map(C);
- for(const nearSide of[true,false]){const l=seats.filter(s=>s[5]==nearSide),m=new T.InstancedMesh(fan.clone(),fanM,l.length),iC=new Float32Array(l.length*3),iS=iC.slice(),iP=new Float32Array(l.length*4),o=new T.Object3D;
+ // In Blöcke geteilt: Was nicht im Bild ist, wird auch nicht gezeichnet
+ const BL=20,block=s=>Math.min(BL-1,(Math.atan2(s[2]*1.6,s[0])/(2*PI)+.5)*BL|0);
+ for(let bl=0;bl<2*BL;bl++){const nearSide=bl<BL,l=seats.filter(s=>s[5]==nearSide&&block(s)==bl%BL);if(!l.length)continue;const m=new T.InstancedMesh(fan.clone(),fanM,l.length),iC=new Float32Array(l.length*3),iS=iC.slice(),iP=new Float32Array(l.length*4),o=new T.Object3D;
   l.forEach((s,i)=>{o.position.set(s[0],s[1],s[2]);o.rotation.y=s[3]+(rnd()-.5)*.5;o.scale.setScalar(.88+rnd()*.2);o.updateMatrix();m.setMatrixAt(i,o.matrix);SK[rnd()*rnd()*4|0].toArray(iS,i*3);const side=s[0]<0?0:1;iP.set([rnd()*9,rnd()<.78?side:2,rnd(),s[4]],i*4)});
-  m.geometry.setAttribute('iC',new T.InstancedBufferAttribute(iC,3));m.geometry.setAttribute('iS',new T.InstancedBufferAttribute(iS,3));m.geometry.setAttribute('iP',new T.InstancedBufferAttribute(iP,4));m.frustumCulled=false;(nearSide?near:far).add(m);crowds.push(m)}
+  m.geometry.setAttribute('iC',new T.InstancedBufferAttribute(iC,3));m.geometry.setAttribute('iS',new T.InstancedBufferAttribute(iS,3));m.geometry.setAttribute('iP',new T.InstancedBufferAttribute(iP,4));m.computeBoundingSphere();m.boundingSphere.radius+=8;(nearSide?near:far).add(m);crowds.push(m)}
  const NEUTRAL=['#e9e6df','#39405a','#8a93a8','#c2543f','#2d6f86','#d9b36a','#50405e','#1d2331'].map(C);
  function dressFans(kits){[0,1].forEach(t=>{S.choC.value[t*2].set(kits[t].J);S.choC.value[t*2+1].set(kits[t].A)});bankM.forEach((m,t)=>m.color.set(kits[t].J));for(const m of crowds){const a=m.geometry.attributes.iC,p=m.geometry.attributes.iP;for(let i=0;i<a.count;i++){const t=p.getY(i),q=rnd(),c=t<1.5&&q<.68?C(q<.5?kits[t].J:kits[t].A):NEUTRAL[rnd()*8|0].clone();c.multiplyScalar(.42+rnd()*.38);a.setXYZ(i,c.r,c.g,c.b)}a.needsUpdate=true}
   flags.forEach(f=>{const k=kits[f.side];f.m.material.color.set(f.i%2?k.J:k.A)})}
