@@ -26,7 +26,7 @@ const RASEN=`vec3 rasen(vec2 p,vec2 v,float big){float s=smoothstep(-.05,.05,sin
   vec3 g=vec3(.062,.158,.031);g*=1.+.24*s*(-v.y)+.13*c*v.x+.05*s;g=mix(g,g*vec3(1.35,1.06,.72),smoothstep(.45,.8,big)*.45);
   vec2 a=abs(p);float worn=exp(-pow((a.x-${HX-14}.)/20.,2.)-pow(p.y/22.,2.))*.42+exp(-dot(p,p)/500.)*.16;return mix(g,vec3(.16,.135,.062),worn*(.5+big*.7));}`;
 export function buildStadium(scene,ren,low){
- const S={time:{value:0},joy:{value:new T.Vector2()},wave:{value:0},wet:{value:0}},near=new T.Group,far=new T.Group;scene.add(near,far);
+ const S={time:{value:0},joy:{value:new T.Vector2()},wave:{value:0},wet:{value:0},cho:{value:0},choC:{value:[0,1,2,3].map(()=>new T.Color('#888'))}},near=new T.Group,far=new T.Group;scene.add(near,far);
  /* ---- Himmel ---- */
  const sky=new T.Mesh(new T.SphereGeometry(3000,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:C(0)},mid:{value:C(0)},low:{value:C(0)},star:{value:0}},
   vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -98,28 +98,33 @@ export function buildStadium(scene,ren,low){
   const h=new T.IcosahedronGeometry(1,low?0:1);rund(h);h.scale(.78,1.0,.86);h.translate(0,7.7,.1);add(h,1);const hr=new T.IcosahedronGeometry(1,low?0:1);rund(hr);hr.scale(.88,.80,.95);hr.translate(0,8.14,-.17);add(hr,3);
   for(const q of[1,-1]){const a=new T.CylinderGeometry(.44,.3,3.9,low?4:5,1,true);a.translate(q*1.55,3.95,0);add(a,2);const l=new T.CylinderGeometry(.62,.5,2.9,low?4:5,1,true);l.rotateX(-.25);l.translate(q*.62,1.1,.2);add(l,4)}
   const sc=new T.CylinderGeometry(.82,.95,.62,low?6:8,1,true);sc.scale(1.05,1,.9);sc.translate(0,6.45,0);add(sc,5);
+  // Pappe für die Choreo in den Kurven
+  add(new T.PlaneGeometry(low?8.2:6.2,5.2).translate(0,10.9,1),6);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('part',new T.Float32BufferAttribute(part,1));return g})();
- const fanM=new T.MeshLambertMaterial();fanM.onBeforeCompile=s=>{s.uniforms.time=S.time;s.uniforms.joy=S.joy;s.uniforms.wave=S.wave;
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float part;attribute vec3 iC,iS;attribute vec4 iP;uniform float time,wave;uniform vec2 joy;varying vec3 vC;')
-  .replace('#include <begin_vertex>',`vec3 transformed=position;float j=iP.y<.5?joy.x:iP.y<1.5?joy.y:.25*max(joy.x,joy.y);float w=wave*smoothstep(.05,0.,abs(fract(iP.w-time*.055)-.5));float up=max(j*step(.12,iP.z),w);
+ const fanM=new T.MeshLambertMaterial();fanM.onBeforeCompile=s=>{s.uniforms.time=S.time;s.uniforms.joy=S.joy;s.uniforms.wave=S.wave;s.uniforms.cho=S.cho;s.uniforms.choC=S.choC;
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float part;attribute vec3 iC,iS;attribute vec4 iP;uniform float time,wave,cho;uniform vec2 joy;uniform vec3 choC[4];varying vec3 vC;')
+  .replace('#include <begin_vertex>',`vec3 transformed=position;float j=iP.y<.5?joy.x:iP.y<1.5?joy.y:.25*max(joy.x,joy.y);float w=wave*smoothstep(.05,0.,abs(fract(iP.w-time*.055)-.5));vec3 ort=instanceMatrix[3].xyz;float zeig=step(310.,abs(ort.x))*step(abs(ort.z),112.)*smoothstep(iP.z*.55,iP.z*.55+.45,cho);float up=max(max(j*step(.12,iP.z),w),zeig);
    if(part>1.5&&part<2.5){float sd=sign(position.x),an=mix(.02+.14*iP.z,2.45+.3*sin(iP.x*3.)+.22*sin(time*7.+iP.x),up)*sd;float kl=step(.30,iP.z)*step(iP.z,.46)*(1.-min(1.,up));an-=kl*sd*(.42+.16*sin(time*9.+iP.x*5.));vec2 q=position.xy-vec2(sd*1.5,5.6);q=vec2(q.x*cos(an)-q.y*sin(an),q.x*sin(an)+q.y*cos(an));transformed.xy=q+vec2(sd*1.5,5.6);transformed.z+=mix((kl>.5?4.2:iP.z>.55?2.3:.7)*smoothstep(5.6,2.,position.y),0.,up);}
-   if(part>4.5&&iP.z<.55)transformed=vec3(0.,5.6,0.);
+   if(part>5.5){if(zeig<.02)transformed=vec3(0.,5.6,0.);else{transformed.y=10.9+(position.y-10.9)*zeig+.35*sin(time*2.4-ort.z*.06);transformed.x*=zeig;}}else if(part>4.5&&iP.z<.55)transformed=vec3(0.,5.6,0.);
    transformed.y+=(up*abs(sin(time*(6.+iP.z*2.)+iP.x))*1.7*j+w*1.8)*step(part,3.5)+step(4.5,part)*up*abs(sin(time*(6.+iP.z*2.)+iP.x))*1.7*j;transformed.x+=sin(time*(.7+iP.z)+iP.x)*.22*smoothstep(0.,8.,position.y);
-   float h4=fract(iP.x*7.31+iP.z*3.);if(part<.5&&iP.z>.12&&iP.z<.24)vC=iC*mix(1.,.45,step(.5,fract(position.y*.62)));else vC=part<.5?iC*(iP.z>.7&&position.y>3.6&&position.y<4.9?.62:1.):part<1.5?iS:part<2.5?mix(iC,iS,smoothstep(3.6,3.2,position.y)*.9):part<3.5?(h4>.88?iC*.9:h4>.72?vec3(.34,.21,.08):h4>.60?vec3(.30,.29,.28):h4>.52?vec3(.24,.075,.025):mix(vec3(.018,.012,.010),vec3(.085,.045,.022),h4*1.9)):part<4.5?vec3(.030,.040,.070)*(1.+iP.z):mix(iC*1.5,vec3(.75),step(.5,fract(position.x*1.3+.1)));vC*=mix(.34,1.,smoothstep(.5,6.4,position.y));`);
+   float h4=fract(iP.x*7.31+iP.z*3.);if(part<.5&&iP.z>.12&&iP.z<.24)vC=iC*mix(1.,.45,step(.5,fract(position.y*.62)));else vC=part<.5?iC*(iP.z>.7&&position.y>3.6&&position.y<4.9?.62:1.):part<1.5?iS:part<2.5?mix(iC,iS,smoothstep(3.6,3.2,position.y)*.9):part<3.5?(h4>.88?iC*.9:h4>.72?vec3(.34,.21,.08):h4>.60?vec3(.30,.29,.28):h4>.52?vec3(.24,.075,.025):mix(vec3(.018,.012,.010),vec3(.085,.045,.022),h4*1.9)):part<4.5?vec3(.030,.040,.070)*(1.+iP.z):mix(iC*1.5,vec3(.75),step(.5,fract(position.x*1.3+.1)));if(part>5.5){bool r=ort.x>0.;vec3 a=r?choC[2]:choC[0],b=r?choC[3]:choC[1];float q=fract((ort.z+112.)/64.);vC=q<.42?a:q<.5?vec3(.85):q<.92?b:vec3(.85);vC*=.92+.16*fract(iP.x*3.7);}
+   vC*=mix(.34,1.,smoothstep(.5,6.4,position.y));`);
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vC;').replace('#include <color_fragment>','diffuseColor.rgb=vC;')};
- const seats=[];const gap=low?7.4:5;for(const[prof,rows,o0,y0,dx,dy]of[[0,RL,3,9,8.6,4.7],[1,9,U0+3,UY,8,6]])for(let k=0;k<rows;k++){const l=outline(gap),n=l.length;l.forEach((p,i)=>{if((i+k*3)%26<1||rnd()<.05)return;const c=p[2]&&p[3];if(c&&i%1)return;const d=o0+k*dx,t=(rnd()-.5)*1.6;seats.push([p[0]+p[2]*d-p[3]*t,y0+k*dy,p[1]+p[3]*d+p[2]*t,Math.atan2(-p[2],-p[3]),i/n,p[3]>.1])})}
+ const seats=[];const gap=low?7.4:5;for(const[prof,rows,o0,y0,dx,dy]of[[0,RL,3,9,8.6,4.7],[1,9,U0+3,UY,8,6]])for(let k=0;k<rows;k++){const l=outline(gap),n=l.length;l.forEach((p,i)=>{if((i+k*3)%26<1||rnd()<.05)return;const c=p[2]&&p[3];if(c&&i%1)return;const d=o0+k*dx,z=l[(i+1)%n],m=c?max(1,Math.round((BR+d)/BR*(low?.7:.9))):1;
+  // in den Ecken wächst der Abstand nach oben hin, dort rücken Zuschauer dazwischen
+  for(let j=0;j<m;j++){const t=(rnd()-.5)*1.6,v=j/m,X=p[0]+(z[0]-p[0])*v,Z=p[1]+(z[1]-p[1])*v,nx=p[2]+(z[2]-p[2])*v,nz=p[3]+(z[3]-p[3])*v;seats.push([X+nx*d-nz*t,y0+k*dy,Z+nz*d+nx*t,Math.atan2(-nx,-nz),i/n,p[3]>.1])}})}
  for(let i=seats.length-1;i>0;i--){const j=rnd()*(i+1)|0;[seats[i],seats[j]]=[seats[j],seats[i]]}
  const crowds=[];const SK=['#e6b592','#d9a078','#a86f48','#6d452c'].map(C);
  for(const nearSide of[true,false]){const l=seats.filter(s=>s[5]==nearSide),m=new T.InstancedMesh(fan.clone(),fanM,l.length),iC=new Float32Array(l.length*3),iS=iC.slice(),iP=new Float32Array(l.length*4),o=new T.Object3D;
   l.forEach((s,i)=>{o.position.set(s[0],s[1],s[2]);o.rotation.y=s[3]+(rnd()-.5)*.5;o.scale.setScalar(.88+rnd()*.2);o.updateMatrix();m.setMatrixAt(i,o.matrix);SK[rnd()*rnd()*4|0].toArray(iS,i*3);const side=s[0]<0?0:1;iP.set([rnd()*9,rnd()<.78?side:2,rnd(),s[4]],i*4)});
   m.geometry.setAttribute('iC',new T.InstancedBufferAttribute(iC,3));m.geometry.setAttribute('iS',new T.InstancedBufferAttribute(iS,3));m.geometry.setAttribute('iP',new T.InstancedBufferAttribute(iP,4));m.frustumCulled=false;(nearSide?near:far).add(m);crowds.push(m)}
  const NEUTRAL=['#e9e6df','#39405a','#8a93a8','#c2543f','#2d6f86','#d9b36a','#50405e','#1d2331'].map(C);
- function dressFans(kits){bankM.forEach((m,t)=>m.color.set(kits[t].J));for(const m of crowds){const a=m.geometry.attributes.iC,p=m.geometry.attributes.iP;for(let i=0;i<a.count;i++){const t=p.getY(i),q=rnd(),c=t<1.5&&q<.68?C(q<.5?kits[t].J:kits[t].A):NEUTRAL[rnd()*8|0].clone();c.multiplyScalar(.42+rnd()*.38);a.setXYZ(i,c.r,c.g,c.b)}a.needsUpdate=true}
+ function dressFans(kits){[0,1].forEach(t=>{S.choC.value[t*2].set(kits[t].J);S.choC.value[t*2+1].set(kits[t].A)});bankM.forEach((m,t)=>m.color.set(kits[t].J));for(const m of crowds){const a=m.geometry.attributes.iC,p=m.geometry.attributes.iP;for(let i=0;i<a.count;i++){const t=p.getY(i),q=rnd(),c=t<1.5&&q<.68?C(q<.5?kits[t].J:kits[t].A):NEUTRAL[rnd()*8|0].clone();c.multiplyScalar(.42+rnd()*.38);a.setXYZ(i,c.r,c.g,c.b)}a.needsUpdate=true}
   flags.forEach(f=>{const k=kits[f.side];f.m.material.color.set(f.i%2?k.J:k.A)})}
  // Fahnen in den Kurven
  const flags=[];const flagG=new T.PlaneGeometry(26,17,12,4);flagG.translate(13,0,0);
- for(let i=0;i<14;i++){const side=i%2,m=new T.MeshLambertMaterial({side:T.DoubleSide});m.onBeforeCompile=s=>{s.uniforms.time=S.time;s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;float f=position.x/26.;transformed.z+=sin(position.x*.32-time*7.+${i}.)*2.6*f;transformed.y+=sin(time*2.3+${i}.)*4.*f;`)};
-  const f=new T.Mesh(flagG,m),k=i>>1,d=14+k%4*17,z=(k-3)*27;f.position.set((side?1:-1)*(BX+d),16+d*.55+14,z);f.rotation.y=side?PI/2+.4:-PI/2-.4;f.rotation.y=PI/2*(k%2?1:-1);far.add(f);const pole=new T.Mesh(new T.CylinderGeometry(.35,.35,26,5),roofM);pole.position.copy(f.position).add(new T.Vector3(0,-5,0));far.add(pole);flags.push({m:f,side,i:k})}
+ for(let i=0;i<(low?14:28);i++){const side=i%2,m=new T.MeshLambertMaterial({side:T.DoubleSide});m.onBeforeCompile=s=>{s.uniforms.time=S.time;s.vertexShader='uniform float time;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;float f=position.x/26.;transformed.z+=sin(position.x*.32-time*7.+${i}.)*2.6*f;transformed.y+=sin(time*2.3+${i}.)*4.*f;`)};
+  const f=new T.Mesh(flagG,m),k=i>>1,d=14+k%4*17+(k>6?9:0),z=(k%7-3)*27+(k>6?14:0);f.position.set((side?1:-1)*(BX+d),16+d*.55+14,z);f.rotation.y=side?PI/2+.4:-PI/2-.4;f.rotation.y=PI/2*(k%2?1:-1);far.add(f);const pole=new T.Mesh(new T.CylinderGeometry(.35,.35,26,5),roofM);pole.position.copy(f.position).add(new T.Vector3(0,-5,0));far.add(pole);flags.push({m:f,side,i:k})}
 
  // Blitzlichter in den Rängen, beim Torjubel viele
  const FN=low?120:320,fp=[],fr2=[];for(let i=0;i<FN;i++){const q=seats[rnd()*seats.length|0];fp.push(q[0],q[1]+7.6,q[2]);fr2.push(rnd())}const fg=new T.BufferGeometry;fg.setAttribute('position',new T.Float32BufferAttribute(fp,3));fg.setAttribute('r',new T.Float32BufferAttribute(fr2,1));
@@ -135,6 +140,10 @@ export function buildStadium(scene,ren,low){
  const bankM=[0,1].map(t=>{const g=new T.Group,sm=new T.MeshStandardMaterial({color:'#c33',roughness:.5}),dk=new T.MeshStandardMaterial({color:'#232c3e',roughness:.5}),gl=new T.MeshStandardMaterial({color:'#cfe4f2',transparent:true,opacity:.26,roughness:.1,depthWrite:false,side:T.DoubleSide}),box=(w,h,d,x,y,z,m,r=0)=>{const q=new T.Mesh(new T.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.rotation.x=r;q.castShadow=m!=gl;q.receiveShadow=true;g.add(q)};
   box(46,.5,13,0,.25,0,dk);for(let i=0;i<4;i++){const x=(i-1.5)*10.5;box(8,.8,5.4,x,4.3,-1.2,sm);box(8,7,.8,x,7.6,-4.2,sm,-.12);box(1.2,3.6,1.2,x,1.9,-1.6,dk)}
   for(const x of[-23,23]){box(.7,21,.7,x,10.5,5.4,dk);box(.7,21,.7,x,10.5,-5.6,dk);box(.7,.7,11.6,x,21,0,dk);box(.2,20,11,x,10.5,0,gl)}box(46.6,.5,13,0,21.4,0,gl);box(46.6,1.3,.7,0,21.3,6.4,sm);g.position.set(t?60:-60,0,-133);scene.add(g);return sm});
+
+ // Spielertunnel in der Mitte der Gegengerade
+ {const g=new T.Group,sw=new T.MeshBasicMaterial({color:'#04060a'}),dk=new T.MeshStandardMaterial({color:'#1d2638',roughness:.5}),pl=new T.MeshStandardMaterial({color:'#ff5a40',roughness:.45}),li=new T.MeshBasicMaterial({color:'#dfe9ff'}),box=(w,h,d,x,y,z,m)=>{const q=new T.Mesh(new T.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=m==dk;q.receiveShadow=true;g.add(q)};
+  box(27,20,.4,0,10,-140,sw);for(const x of[-14.5,14.5]){box(1.6,21,17,x,10.5,-133,dk);box(1.9,21.4,1,x,10.7,-124.2,pl);box(.3,.5,15,x*.93,17.6,-133,li)}box(31,1.4,17,0,21.4,-133,dk);box(31.4,2.2,1,0,21.4,-124.2,pl);box(27.4,.2,16,0,.12,-133,dk);scene.add(g)}
 
  // Anzeigetafel über der Gegengerade
  const jc=canvas(1024,384,()=>{}),jt=new T.CanvasTexture(jc);jt.colorSpace=T.SRGBColorSpace;let jk='';
@@ -179,6 +188,6 @@ export function buildStadium(scene,ren,low){
   step(t,dt,focus,cam,joy,goal,eng){blitz.material.uniforms.k.value+=((goal?1:0)-blitz.material.uniforms.k.value)*min(1,dt*3);
    if(halme){halme.visible=eng;if(eng)halme.mit.set(focus.x,focus.z)}const sw=eng?95:230;if(S.sw!=sw){S.sw=sw;for(const l of[sun,fill]){Object.assign(l.shadow.camera,{left:-sw,right:sw,top:sw*.74,bottom:-sw*.74});l.shadow.camera.updateProjectionMatrix()}}fill.target.position.set(focus.x,0,focus.z);fill.position.set(focus.x+190,200,focus.z-150);S.time.value=t;S.joy.value.x+=(joy[0]-S.joy.value.x)*min(1,dt*4);S.joy.value.y+=(joy[1]-S.joy.value.y)*min(1,dt*4);S.wave.value=!goal&&t%95>70?1:0;near.visible=cam.position.z<138;
    for(const m of adM){const want=goal?torT:adT;if(m.userData.w!=want){m.userData.w=want;const r=m.map.repeat.x;m.map=want.clone();m.map.repeat.x=r;m.needsUpdate=true}m.map.offset.x=goal?floorStep(t*2)*.03125:t*.006}
-   for(const f of flags.corner)f.rotation.y=.5+sin(t*3+f.id)*.25;
+   for(const f of flags)f.m.visible=S.cho.value<.35;for(const f of flags.corner)f.rotation.y=.5+sin(t*3+f.id)*.25;
    sun.target.position.set(focus.x,0,focus.z);sun.position.copy(sun.target.position).add(S.dir);rain.material.uniforms.c.value.set(focus.x,0,focus.z+40);stepNets(min(dt,.03))}}}
 const floorStep=x=>Math.floor(x);
