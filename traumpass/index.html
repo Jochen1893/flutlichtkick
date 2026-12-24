@@ -61,6 +61,7 @@ body.tafel .board,body.tafel #pause,body.touch.play.tafel:not(.reel) #pad{displa
 .duel label{display:grid;justify-items:center;gap:6px;background:#cfe0ee;border-radius:12px;padding:8px 10px 10px}
 .duel svg{width:76px;height:70px;display:block}
 .duel select{width:100%;background:#fff}
+.duel small{font-size:14px;line-height:1.2;color:#33465c}
 .go{display:grid;gap:8px}
 .go button,#resume,#cups{font-size:19px;min-height:52px}
 #one,#resume,#join,#again,#cups{background:var(--hot)}#one:hover,#resume:hover,#join:hover,#again:hover,#cups:hover{background:#ff7861}
@@ -126,7 +127,7 @@ body.touch.play:not(.reel) #pad{display:block}
   <button id="resume" hidden>Weiterspielen</button>
   <div class="go"><button id="scenes" hidden>Beste Szenen</button><button id="again" hidden>Revanche</button><button id="leave" hidden>Verbindung beenden</button></div>
   <div id="cup" hidden><button id="cups"></button><div id="cupl"></div><button id="cupx">Zurück zum Hauptmenü</button><button id="cupneu">Turnier abbrechen</button></div>
-  <div class="duel"><label><span id="ka"></span><select id="ta" aria-label="Erste Mannschaft"></select></label><label><span id="kb"></span><select id="tb" aria-label="Zweite Mannschaft"></select></label></div>
+  <div class="duel"><label><span id="ka"></span><select id="ta" aria-label="Erste Mannschaft"></select><small id="sa"></small></label><label><span id="kb"></span><select id="tb" aria-label="Zweite Mannschaft"></select><small id="sb"></small></label></div>
   <div class="go" id="row1"><button id="join" hidden></button><button id="one">Gegen den Computer</button><div id="cuprow" class="pair"><button id="cupgo">Kurzes Turnier</button><button id="cupbig">Großes Turnier</button></div><div class="pair"><button id="two">Zu zweit hier</button><button id="net">Auf zwei Geräten</button></div></div>
   <div class="set">
    <span>Gegner</span><div class="seg" id="lv"><button data-v="0">Leicht</button><button data-v="1">Mittel</button><button data-v="2">Schwer</button></div>
@@ -152,6 +153,8 @@ body.touch.play:not(.reel) #pad{display:block}
   <div><h3>Laufen und passen</h3><p>Wer geradeaus läuft, sprintet von selbst. Der dünne Ring zeigt, wen der nächste Pass erreicht. Startet ein Mitspieler in die Lücke, kommt der Ball in den Lauf.</p></div>
   <div><h3>Tricks</h3><p><b>Übersteiger:</b> nah am Gegner kurz zur Seite und gleich wieder zurück lenken. <b>Hackentrick:</b> kurz nach hinten und sofort wieder nach vorn, der Ball fliegt über den Gegner. <b>Hackenpass:</b> im Lauf nach hinten lenken und dabei tippen. <b>Super-Dribbling:</b> dreimal schnell hin und her, dem Gegner wird oft schwindlig. Danach fünf Sekunden warten, sonst stolperst Du.</p></div>
   <div><h3>Spielertypen</h3><p>Ein kleines Zeichen über Deinem Spieler zeigt, was er besonders gut kann. <b>Blitz:</b> schnell. <b>Ball mit Schweif:</b> harter Schuss. <b>Zickzack:</b> stark im Dribbling. Bei Regen rollt der Ball weiter und Grätschen rutschen länger.</p></div>
+  <div><h3>Spielstile</h3><p>Unter jedem Land steht, wie es spielt: frühes Pressing, schnelle Konter, Ballbesitz, Flügelspiel oder Dribbling. Danach richten sich auch Deine Mitspieler.</p></div>
+  <div><h3>Ecken</h3><p>Deine Mitspieler starten mit dem Anlauf. Wenig Kraft bringt den Ball auf den kurzen Pfosten, viel Kraft auf den langen, kurzes Tippen spielt kurz ab.</p></div>
   <div><h3>Rückpass</h3><p>Richtung eigenes Tor lenken und tippen. Der Torwart nimmt den Ball mit dem Fuß an, die Hand ist dann verboten. Spiel ihn bald ab, Gegner dürfen ihn angreifen.</p></div>
   <div><h3>Ohne Ball</h3><p>Du lenkst immer den Spieler am Ball. Lässt Du los, läuft er von selbst hin. Taste drücken heißt grätschen: je länger gehalten, desto härter und desto eher gibt es Karten.</p></div>
   <div><h3>Schulter an Schulter</h3><p>Läuft ein Gegner neben Dir, drückt ihr um den Ball, ganz ohne Taste. Mit Ball: vom Gegner weg lenken schirmt ab. Ohne Ball: auf ihn zu lenken drückt ihn weg.</p></div>

@@ -17,8 +17,8 @@ function loft(profile,path,near){const pos=[],n=path.length;
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g}
 
 export const MOOD=[
- {n:'Abend',top:'#122a5c',mid:'#5b5a9c',low:'#ff9a6b',fog:'#54527e',sun:'#eaf1ff',si:3.9,dir:[-150,250,150],hs:'#8ea6f0',hg:'#3c5434',hi:.62,env:.45,exp:1.05,lamp:1,wet:0,star:1},
- {n:'Tag',top:'#2f7fd6',mid:'#7fbdf0',low:'#dff1fb',fog:'#bcd9ea',sun:'#fff0d2',si:5.2,dir:[-230,220,110],hs:'#bcd9ff',hg:'#5d7a42',hi:1.0,env:.6,exp:.92,lamp:0,wet:0,star:0},
+ {n:'Abend',top:'#122a5c',mid:'#5b5a9c',low:'#ff9a6b',fog:'#54527e',sun:'#eaf1ff',si:3.9,dir:[-215,185,165],hs:'#8ea6f0',hg:'#3c5434',hi:.62,env:.45,exp:1.05,lamp:1,wet:0,star:1},
+ {n:'Tag',top:'#2f7fd6',mid:'#7fbdf0',low:'#dff1fb',fog:'#bcd9ea',sun:'#fff0d2',si:5.2,dir:[-270,165,125],hs:'#bcd9ff',hg:'#5d7a42',hi:1.0,env:.6,exp:.92,lamp:0,wet:0,star:0},
  {n:'Regen',top:'#27313f',mid:'#46566a',low:'#74879a',fog:'#4a5968',sun:'#dfeaff',si:2.9,dir:[90,300,140],hs:'#9fb8d4',hg:'#34493a',hi:.8,env:.8,exp:1.08,lamp:1,wet:1,star:0}];
 
 // Mähstreifen: Die Halme liegen abwechselnd zur Kamera hin und von ihr weg, dadurch wirken sie hell oder dunkel
@@ -26,7 +26,12 @@ const RASEN=`vec3 rasen(vec2 p,vec2 v,float big){float s=smoothstep(-.05,.05,sin
   vec3 g=vec3(.062,.158,.031);g*=1.+.24*s*(-v.y)+.13*c*v.x+.05*s;g=mix(g,g*vec3(1.35,1.06,.72),smoothstep(.45,.8,big)*.45);
   vec2 a=abs(p);float worn=exp(-pow((a.x-${HX-14}.)/20.,2.)-pow(p.y/22.,2.))*.42+exp(-dot(p,p)/500.)*.16;return mix(g,vec3(.16,.135,.062),worn*(.5+big*.7));}`;
 export function buildStadium(scene,ren,low){
- const S={time:{value:0},joy:{value:new T.Vector2()},wave:{value:0},wet:{value:0},cho:{value:0},choC:{value:[0,1,2,3].map(()=>new T.Color('#888'))}},near=new T.Group,far=new T.Group;scene.add(near,far);
+ const S={time:{value:0},joy:{value:new T.Vector2()},wave:{value:0},wet:{value:0},cho:{value:0},spur:{value:null},choC:{value:[0,1,2,3].map(()=>new T.Color('#888'))}},near=new T.Group,far=new T.Group;scene.add(near,far);
+ /* ---- Spielspuren: Grätschen, Stollen und harte Schüsse reißen den Rasen auf. Eine kleine Leinwand über dem Feld, 600 × 280 Einheiten ---- */
+ const spC=canvas(512,256,()=>{}),spX=spC.getContext('2d');spX.fillStyle='#000';spX.fillRect(0,0,512,256);const spT=new T.CanvasTexture(spC);spT.flipY=false;spT.generateMipmaps=false;spT.minFilter=T.LinearFilter;S.spur.value=spT;let spN=0,spZ=0;
+ // Stelle x,z mit Radius r und Stärke a; das Bild geht nur gelegentlich an die Grafikkarte
+ const trete=(x,z,r,a)=>{spX.globalAlpha=a;spX.fillStyle='#fff';spX.beginPath();spX.ellipse((x+300)*.8533,(z+140)*.9143,r*.8533,r*.8,0,0,7);spX.fill();spN++};
+ const spurZeigen=neu=>{if(neu){spX.globalAlpha=1;spX.fillStyle='#000';spX.fillRect(0,0,512,256);spN=99}if(spN&&++spZ>(low?200:80)||neu){spZ=spN=0;spT.needsUpdate=true}};
  /* ---- Himmel ---- */
  const sky=new T.Mesh(new T.SphereGeometry(3000,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:C(0)},mid:{value:C(0)},low:{value:C(0)},star:{value:0}},
   vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -42,10 +47,10 @@ export function buildStadium(scene,ren,low){
  const blade=new T.CanvasTexture(canvas(512,512,(x,w,h)=>{x.fillStyle='#808080';x.fillRect(0,0,w,h);for(let i=0;i<16000;i++){const v=70+rnd()*130|0,a=rnd()*w,b=rnd()*h,l=5+rnd()*9,k=(rnd()-.5)*6;x.strokeStyle=`rgb(${v},${v},${v})`;x.lineWidth=.8+rnd();for(const[ox,oy]of[[0,0],[w,0],[0,h]]){x.beginPath();x.moveTo(a-ox,b-oy);x.lineTo(a+k-ox,b+l-oy);x.stroke()}}}));
  blade.wrapS=blade.wrapT=T.RepeatWrapping;blade.anisotropy=low?4:12;
  const turf=new T.MeshStandardMaterial({color:'#ffffff',roughness:.92});
- turf.onBeforeCompile=s=>{s.uniforms.blade={value:blade};s.uniforms.wet=S.wet;
+ turf.onBeforeCompile=s=>{s.uniforms.blade={value:blade};s.uniforms.wet=S.wet;s.uniforms.spur=S.spur;
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xz;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-  varying vec2 vP;uniform sampler2D blade;uniform float wet;float gLine,gB;${RASEN}
+  varying vec2 vP;uniform sampler2D blade,spur;uniform float wet;float gLine,gB;${RASEN}
   float ln(float d,float w){float a=fwidth(d)+.02;return 1.-smoothstep(w-a*.5,w+a*.5,abs(d));}
   float rect(vec2 p,vec2 c,vec2 h){vec2 q=abs(p-c)-h;return max(q.x,q.y);}`)
   .replace('#include <color_fragment>',`#include <color_fragment>
@@ -54,6 +59,7 @@ export function buildStadium(scene,ren,low){
   float inn=step(a.x,${HX+22}.)*step(-${HZ+15}.,p.y);
   vec2 vd=normalize(cameraPosition.xz-p);float near=1.-smoothstep(90.,330.,distance(cameraPosition,vec3(p.x,0.,p.y)));
   vec3 g=rasen(p,vd,big);g*=mix(.80+gB*.40,.42+gB*1.16,near);g*=.86+texture2D(blade,p/137.).r*.28;
+  float sp=texture2D(spur,(p+vec2(300.,140.))/vec2(600.,280.)).r;sp*=.45+.75*smoothstep(.25,.65,gB);g=mix(g,vec3(.088,.088,.034)*(.65+gB*.7),clamp(sp,0.,.72));
   g=mix(vec3(.030,.085,.060)*(.85+gB*.3),g,inn);
   // vor der Seitenauslinie: ruhiger dunkler Boden statt endlosem Rasen
   float lb=smoothstep(${HZ+13}.8,${HZ+14}.2,p.y);g=mix(g,vec3(.030,.040,.056)*(.80+gB*.42)*(.85+big*.35),lb);
@@ -69,10 +75,10 @@ export function buildStadium(scene,ren,low){
  /* ---- Halme für Nahaufnahmen: ein Feld, das der Kamera folgt ---- */
  let halme=null;if(!low){const N=70000,g=new T.InstancedBufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute([-.055,0,0,.055,0,0,-.035,.27,.02,.035,.27,.02,0,.54,.08],3));g.setAttribute('normal',new T.Float32BufferAttribute(Array(5).fill([0,1,0]).flat(),3));g.setIndex([0,1,2,1,3,2,2,3,4]);
   const w=new Float32Array(N*4);for(let i=0;i<N*4;i++)w[i]=rnd();g.setAttribute('w',new T.InstancedBufferAttribute(w,4));g.instanceCount=N;const m=new T.MeshStandardMaterial({roughness:.7,side:T.DoubleSide});const mit={value:new T.Vector2};
-  m.onBeforeCompile=q=>{Object.assign(q.uniforms,{mit,time:S.time,blade:{value:blade}});q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 w;uniform vec2 mit;uniform float time;varying vec3 vH;varying vec2 vG;')
+  m.onBeforeCompile=q=>{Object.assign(q.uniforms,{mit,spur:S.spur,time:S.time,blade:{value:blade}});q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 w;uniform vec2 mit;uniform float time;varying vec3 vH;varying vec2 vG;')
    .replace('#include <begin_vertex>',`vec2 F=vec2(150.,96.),o=mit+(fract(w.xy-mit/F)-.5)*F;vec2 e=abs(o-mit)/F*2.;float k=1.-smoothstep(.72,1.,max(e.x,e.y)),r=w.z*6.283,c=cos(r),s=sin(r);vec3 transformed=position*vec3(1.,(.6+w.w*.75)*k,1.);transformed.xz=mat2(c,s,-s,c)*transformed.xz;transformed.x+=position.y*position.y*(.35*sin(w.w*40.)+.12*sin(time*1.7+o.x*.06));transformed.xz+=o;vH=vec3(position.y/.54,w.w,k);vG=o;`);
-   q.fragmentShader=q.fragmentShader.replace('#include <common>',`#include <common>\nuniform sampler2D blade;varying vec3 vH;varying vec2 vG;${RASEN}float ln(float d,float w){return 1.-smoothstep(w-.1,w+.1,abs(d));}float rect(vec2 p,vec2 h){vec2 q=abs(p)-h;return max(q.x,q.y);}`)
-   .replace('#include <color_fragment>',`vec2 p=vG,a=abs(p);vec3 g=rasen(p,normalize(cameraPosition.xz-p),texture2D(blade,p/410.).r);float L=ln(rect(p,vec2(${HX}.,${HZ}.)),.6),B=step(a.x,${HX}.)*step(a.y,${HZ}.);L=max(L,B*ln(p.x,.6));L=max(L,ln(length(p)-40.,.6));L=max(L,1.-step(2.,length(p)));vec2 n=vec2(a.x-${HX}.,p.y);L=max(L,B*max(ln(rect(n,vec2(72.,66.)),.6),ln(rect(n,vec2(26.,42.)),.6)));L=max(L,step(a.x,${HX-72}.)*ln(length(vec2(a.x-${HX-51}.,p.y))-40.,.6));L=max(L,1.-step(1.8,length(vec2(a.x-${HX-51}.,p.y))));
+   q.fragmentShader=q.fragmentShader.replace('#include <common>',`#include <common>\nuniform sampler2D blade,spur;varying vec3 vH;varying vec2 vG;${RASEN}float ln(float d,float w){return 1.-smoothstep(w-.1,w+.1,abs(d));}float rect(vec2 p,vec2 h){vec2 q=abs(p)-h;return max(q.x,q.y);}`)
+   .replace('#include <color_fragment>',`vec2 p=vG,a=abs(p);vec3 g=rasen(p,normalize(cameraPosition.xz-p),texture2D(blade,p/410.).r);g=mix(g,vec3(.10,.085,.04),.6*texture2D(spur,(p+vec2(300.,140.))/vec2(600.,280.)).r);float L=ln(rect(p,vec2(${HX}.,${HZ}.)),.6),B=step(a.x,${HX}.)*step(a.y,${HZ}.);L=max(L,B*ln(p.x,.6));L=max(L,ln(length(p)-40.,.6));L=max(L,1.-step(2.,length(p)));vec2 n=vec2(a.x-${HX}.,p.y);L=max(L,B*max(ln(rect(n,vec2(72.,66.)),.6),ln(rect(n,vec2(26.,42.)),.6)));L=max(L,step(a.x,${HX-72}.)*ln(length(vec2(a.x-${HX-51}.,p.y))-40.,.6));L=max(L,1.-step(1.8,length(vec2(a.x-${HX-51}.,p.y))));
    g*=mix(.95,(.50+vH.x*.85)*(.78+vH.y*.44),vH.z);diffuseColor.rgb=mix(g,vec3(.72,.76,.70)*(.6+vH.x*.4),L*.8*step(vH.y,.75));`).replace('#include <normal_fragment_begin>','vec3 normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);vec3 nonPerturbedNormal=normal;')};
   halme=new T.Mesh(g,m);halme.frustumCulled=false;halme.receiveShadow=true;halme.mit=mit.value;halme.visible=false;scene.add(halme)}
 
@@ -186,7 +192,7 @@ export function buildStadium(scene,ren,low){
  function mood(i){if(i==curMood)return;curMood=i;const m=MOOD[i],u=sky.material.uniforms;u.top.value.set(m.top);u.mid.value.set(m.mid);u.low.value.set(m.low);u.star.value=m.star;scene.fog.color.set(m.fog);sun.color.set(m.sun);sun.intensity=m.si;S.dir=new T.Vector3(...m.dir);hemi.color.set(m.hs);hemi.groundColor.set(m.hg);hemi.intensity=m.hi;fill.intensity=m.lamp?1.5:.3;kegel.forEach(c=>c.visible=!!m.lamp);kegelM.uniforms.k.value=m.wet?.045:.035;ren.toneMappingExposure=m.exp;S.wet.value=m.wet;rain.visible=!!m.wet;lampM.color.set(m.lamp?'#ffffff':'#c8d2de').multiplyScalar(m.lamp?5:1);glowM.opacity=m.lamp?.8:0;conc.color.set(i==1?'#8d96a8':'#5a6276');
   const e=new T.Scene;e.background=C(m.mid).multiplyScalar(.7);const fl=new T.Mesh(new T.PlaneGeometry(60,60).rotateX(-PI/2),new T.MeshBasicMaterial({color:C('#2f5a2c')}));fl.position.y=-3;e.add(fl);for(let k=0;k<8;k++){const l=new T.Mesh(new T.PlaneGeometry(5,1.6),new T.MeshBasicMaterial({color:C(m.sun).multiplyScalar(m.lamp?9:4),side:T.DoubleSide}));l.position.set(cos(k*PI/4)*9,5,sin(k*PI/4)*9);l.lookAt(0,0,0);e.add(l)}
   envRT?.dispose();envRT=pm.fromScene(e,.03);scene.environment=envRT.texture;scene.environmentIntensity=m.env}
- return{S,duenner(){for(const m of crowds)m.count=m.count>>1},near,far,mood,fill,halme,dressFans,board:board2,bulge,sun,
+ return{S,trete,spurZeigen,duenner(){for(const m of crowds)m.count=m.count>>1},near,far,mood,fill,halme,dressFans,board:board2,bulge,sun,
   step(t,dt,focus,cam,joy,goal,eng){blitz.material.uniforms.k.value+=((goal?1:0)-blitz.material.uniforms.k.value)*min(1,dt*3);
    if(halme){halme.visible=eng;if(eng)halme.mit.set(focus.x,focus.z)}const sw=eng?95:230;if(S.sw!=sw){S.sw=sw;for(const l of[sun,fill]){Object.assign(l.shadow.camera,{left:-sw,right:sw,top:sw*.74,bottom:-sw*.74});l.shadow.camera.updateProjectionMatrix()}}fill.target.position.set(focus.x,0,focus.z);fill.position.set(focus.x+190,200,focus.z-150);S.time.value=t;S.joy.value.x+=(joy[0]-S.joy.value.x)*min(1,dt*4);S.joy.value.y+=(joy[1]-S.joy.value.y)*min(1,dt*4);S.wave.value=!goal&&t%95>70?1:0;near.visible=cam.position.z<138;
    for(const m of adM){const want=goal?torT:adT;if(m.userData.w!=want){m.userData.w=want;const r=m.map.repeat.x;m.map=want.clone();m.map.repeat.x=r;m.needsUpdate=true}m.map.offset.x=goal?floorStep(t*2)*.25/ADS.length:t*.048/ADS.length}

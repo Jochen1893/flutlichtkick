@@ -75,6 +75,8 @@ export async function createView(cv,low){
   s.x=q.X;s.z=q.Z;f.pose(s,dt||1e-4)}
  /* G: Spielstand, a: Anteil zwischen zwei Rechenschritten, o: Anzeigeangaben */
  function draw(G,a,o){const dt=min(.05,o.dt),t=(S.mt+=dt),b=G.ball,on=G.phase;resize();sta.mood(o.mood);
+  // Neues Spiel: frischer Rasen, saubere Trikots; in der Pause wird umgezogen, Eingewechselte sind sauber
+  if(o.view!='reel'){const neu=S.spG!==G;if(neu||on=='half'&&S.spH!='half')for(const f of figs)f.dreck=neu?0:(f.dreck||0)*.3;figs.forEach((f,i)=>{const e=G.pl[i].er;if(f.erV!==e){f.erV=e;f.dreck=0}});S.spG=G;S.spH=on;sta.spurZeigen(neu)}
   const kk=o.key;if(kk!=kitK){kitK=kk;figs.forEach((f,i)=>{const t=i/M|0,n=i%M;f.dress(n?o.kits[t]:o.gk[t],String(NR[n]+(f.er?[11,2,13][f.er-1]||20:0)),nameNr(G.tm[t],n,f.er||0))});sta.dressFans(o.kits)}
   sta.board([o.names[0],o.names[1],o.score,o.clock],o.kits);
   const lp=(p,c,k)=>{const q=p[k];return q==null||abs(p[c]-q)>22?p[c]:q+(p[c]-q)*a},run=o.moving?1:0,pace=o.pace;
@@ -124,8 +126,11 @@ export async function createView(cv,low){
    if(rot&&G.foul.z==1)s.zorn=1;
    if(on=='goal'){if(p.team==G.scorer){const st=G.star==i;s.joy=st?(G.timer>112?1:[3,4,2][i%3]):v>1.2?5:2;if(!st&&v<=1.2&&i%4==1)s.joy=4;if(v<1){s.yaw=st?0:atan2(G.pl[max(0,G.star)].x-MX-x,G.pl[max(0,G.star)].y-MZ-z);if(G.star<0)s.yaw=0;s.look=0}}else s.sad=1}
    if(on=='over'&&win>=0){if(p.team==win){s.joy=G.cup&&G.cup.r==2&&i==on2(G)?6:i%3==1?4:2;s.yaw=.3*(i%5-2)}else s.sad=1;s.look=0}
+   // Ist der Ball weit weg, dirigiert der Torwart seine Abwehr
+   if(keep&&on=='play'&&!own&&!(p.air>0)&&b.owner>=0&&G.pl[b.owner].team!=p.team&&G.tick%360<110&&abs(x-bx)>120&&abs(x-bx)<330){s.zeig=G.tick%360<55?1:2;s.ruft=1}
+   if(keep&&p.air>0)f.dv=null;
    // Torwart: Flugparade
-   if(keep){const gx=(p.team==0?1:-1)*(G.half==1?-1:1),tv=b.vx*gx,tm=tv>.9&&b.owner<0?(x-bx)*gx/tv:-1,elf=G.pen&&G.pen.s==3&&G.pen.dv&&(G.pen.k/M|0)!=p.team;
+   if(keep&&!(p.air>0)){const gx=(p.team==0?1:-1)*(G.half==1?-1:1),tv=b.vx*gx,tm=tv>.9&&b.owner<0?(x-bx)*gx/tv:-1,elf=G.pen&&G.pen.s==3&&G.pen.dv&&(G.pen.k/M|0)!=p.team;
     if(!G.pen||G.pen.s<3)f.pv=0;
     const Z=bz+b.vy*max(0,tm),H=max(.12,(by+(b.vz||0)*max(0,tm)-.055*max(0,tm)**2+R)*.1);
     if(!f.dv&&!f.pv&&run&&on=='play'&&tm>1&&(elf||!G.pen&&tv>1.6&&tm<17&&abs(Z)<GOAL+10&&H<3)){const s0=elf?G.pen.dv*(1):Math.sign(Z-z);f.pv=elf?1:0;
@@ -142,6 +147,9 @@ export async function createView(cv,low){
      s.dive=d;s.sad=0;if(d.g<.5)s.yaw=gx>0?-PI/2:PI/2;if(d.g>=1)f.dv=null}}
    // Schuh verloren
    if(p.bt>0&&!(f.bt>0)&&p.bt>380){const h=hypot(b.vx,b.vy)||1;S.bo={x,y:3,z,vx:b.vx/h*62,vy:62,vz:b.vy/h*62+14,i}}f.bt=p.bt;f.u.sch.value=p.bt>0?1:0;if(S.bo&&S.bo.i==i&&!(p.bt>0))S.bo=null;
+   // Spuren im Rasen und Schmutz am Trikot
+   if(o.view=='play'&&run&&!still){const r=p.slide>0?1.7:p.stun>14&&v>.3?1.3:0;if(r){sta.trete(x,z,r,.16);f.dreck=min(1,(f.dreck||0)+dt*(o.mood==2?1.1:.55))}else if(on=='play'&&v>1.5&&(abs(f.yr)>4.5&&rnd()<.3||rnd()<.006))sta.trete(x+rnd()*2-1,z+rnd()*2-1,1.1,.15)}
+   f.u.dreck.value=f.dreck||0;
    f.u.nass.value=o.mood==2?1:0;if(o.cut){f.w=0;f.auf=0;f.hop=f.hoch=null;f.yaw=s.yaw;f.dv=null;f.kick=0;f.v0=v;f.yr=0}
    // Bei Karten steht niemand zwischen Kamera und Schiedsrichter
    if(on=='card'&&G.foul&&i!=G.foul.p&&i!=G.foul.o&&cam.position.y<34){const q=G.pl[G.foul.p],e=z-q.y+MZ;if(e>9&&e<95&&abs(x-q.x+MX-e*.33)<34)f.root.visible=false}
