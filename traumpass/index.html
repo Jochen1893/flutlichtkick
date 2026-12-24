@@ -62,14 +62,20 @@ body.tafel .board,body.tafel #pause,body.touch.play.tafel:not(.reel) #pad{displa
 .duel svg{width:76px;height:70px;display:block}
 .duel select{width:100%;background:#fff}
 .go{display:grid;gap:8px}
-.go button,#resume{font-size:19px;min-height:52px}
-#one,#resume,#join,#again{background:var(--hot)}#one:hover,#resume:hover,#join:hover,#again:hover{background:#ff7861}
+.go button,#resume,#cups{font-size:19px;min-height:52px}
+#one,#resume,#join,#again,#cups{background:var(--hot)}#one:hover,#resume:hover,#join:hover,#again:hover,#cups:hover{background:#ff7861}
 .go .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .set{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:5px 10px}
 .seg{display:flex;background:var(--soft);border-radius:8px;overflow:hidden}
 .seg button{flex:1;border-radius:0;padding:6px 4px;font-size:16px;background:none;white-space:nowrap}
 .seg button:hover{background:#d6dfe9}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}.tools button{font-size:16px;padding:6px 12px}
+/* Turnier */
+#cup{display:grid;gap:10px}#cup[hidden]{display:none}body.turnier .duel,body.turnier #row1,body.turnier #ms{display:none}
+#cupl{background:var(--soft);border-radius:12px;padding:10px 14px 12px}#cupl h3{font-size:20px;margin:10px 0 4px}#cupl h3:first-child{margin-top:0}
+.spiel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0 12px;padding:4px 0;font-size:16px}.spiel span:first-child{text-align:right}.spiel b{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}.spiel.ich{font-weight:600}.spiel small{grid-column:1/-1;text-align:center;font-size:14px;font-weight:400}
+#elfer{position:absolute;left:50%;top:var(--o);transform:translateX(-50%);display:grid;gap:4px;padding:6px 12px;border-radius:12px;background:#141c2e99;color:#fff;font:600 17px/1 "Barlow Condensed","Arial Narrow",sans-serif;pointer-events:none}#elfer[hidden]{display:none}body.schuss #msg{top:calc(var(--o) + 62px)}
+#elfer div{display:flex;align-items:center;gap:6px}#elfer span{width:38px}#elfer b{margin-left:4px}#elfer i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff88}#elfer i.ja{background:#5fe08a;box-shadow:none}#elfer i.nein{border-radius:0;box-shadow:none;background:linear-gradient(45deg,#0000 42%,#ff7a63 42% 58%,#0000 58%),linear-gradient(-45deg,#0000 42%,#ff7a63 42% 58%,#0000 58%)}
 /* Beste Szenen */
 #reel{position:absolute;inset:0;cursor:pointer}
 #cap{position:absolute;left:20px;bottom:22px;max-width:calc(100% - 200px);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;font:600 22px/1.15 "Barlow Condensed","Arial Narrow",sans-serif}
@@ -94,9 +100,9 @@ body.touch.play:not(.reel) #pad{display:block}
 #pause{z-index:3}
 @media(max-width:700px),(max-height:520px){#low{bottom:auto;top:calc(var(--o) + 38px);border-radius:6px}#lz{font-size:22px;min-width:38px;padding:0 8px}#l1{font-size:19px}#l2{font-size:13px}#low div{padding:4px 11px 5px 9px}#stat{left:var(--l);top:auto;bottom:var(--u);transform:none}#stat header{padding:8px 14px;font-size:20px}#stat header b{font-size:32px}#stat .in{padding:4px 14px 12px}.zeile{padding-top:4px;font-size:15px}#radar{width:104px;height:50px;margin-left:-52px;opacity:.5}.board{height:24px;font-size:15px;padding:0 8px;gap:6px}#score{font-size:16px}#cap{left:var(--l);bottom:var(--u);font-size:16px;padding:7px 12px;max-width:calc(100% - 170px)}#skip{right:var(--r);bottom:var(--u)}}
 @media(max-width:700px){#menu{top:30%;width:100%;border-radius:18px 18px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom))}#menu h1{font-size:48px}.duel svg{width:72px;height:68px}}
-@media(max-width:700px) and (orientation:portrait){body.touch.play #radar{bottom:auto;top:calc(var(--o) + 34px);left:var(--l);margin:0}}
+@media(max-width:700px) and (orientation:portrait){#elfer{top:calc(var(--o) + 34px)}body.schuss #msg{top:calc(var(--o) + 98px)}body.touch.play #radar{bottom:auto;top:calc(var(--o) + 34px);left:var(--l);margin:0}}
 @media(prefers-reduced-motion:reduce){#cut{display:none}}
-</style></head><body>
+</style></head><body data-sprachchat>
 <div id="stage">
  <canvas id="c" tabindex="0" aria-label="Spielfeld"></canvas>
  <div id="cut"></div>
@@ -104,6 +110,7 @@ body.touch.play:not(.reel) #pad{display:block}
  <canvas id="radar" width="180" height="86" aria-hidden="true"></canvas>
  <div id="pad"></div>
  <div class="board" role="group" aria-label="Spielstand"><div><i id="f0"></i><span id="n0"></span></div><span id="score">0 : 0</span><div><span id="n1"></span><i id="f1"></i></div><span id="clock"></span></div>
+ <div id="elfer" hidden role="group" aria-label="Elfmeterschießen"></div>
  <button id="pause" aria-label="Pause"></button>
  <div id="reel" hidden><div id="cap"></div><button id="skip">Überspringen</button></div>
  <div id="low"><span id="lz"></span><div><span id="l1"></span><span id="l2"></span></div></div>
@@ -115,8 +122,9 @@ body.touch.play:not(.reel) #pad{display:block}
   <div id="statm" hidden></div>
   <button id="resume" hidden>Weiterspielen</button>
   <div class="go"><button id="scenes" hidden>Beste Szenen</button><button id="again" hidden>Revanche</button><button id="leave" hidden>Verbindung beenden</button></div>
+  <div id="cup" hidden><button id="cups"></button><div id="cupl"></div><button id="cupx">Zurück zum Hauptmenü</button></div>
   <div class="duel"><label><span id="ka"></span><select id="ta" aria-label="Erste Mannschaft"></select></label><label><span id="kb"></span><select id="tb" aria-label="Zweite Mannschaft"></select></label></div>
-  <div class="go" id="row1"><button id="join" hidden></button><button id="one">Gegen den Computer</button><div class="pair"><button id="two">Zu zweit hier</button><button id="net">Auf zwei Geräten</button></div></div>
+  <div class="go" id="row1"><button id="join" hidden></button><button id="one">Gegen den Computer</button><button id="cupgo">Turnier starten</button><div class="pair"><button id="two">Zu zweit hier</button><button id="net">Auf zwei Geräten</button></div></div>
   <div class="set">
    <span>Gegner</span><div class="seg" id="lv"><button data-v="0">Leicht</button><button data-v="1">Mittel</button><button data-v="2">Schwer</button></div>
    <span>Tempo</span><div class="seg" id="sp"><button data-v="0">Langsam</button><button data-v="1">Normal</button><button data-v="2">Schnell</button></div>
@@ -132,14 +140,20 @@ body.touch.play:not(.reel) #pad{display:block}
   <div><h3>Allein</h3><p>Laufen mit den <kbd>Pfeiltasten</kbd>, alles andere mit der <kbd>Leertaste</kbd>. <kbd>P</kbd> macht Pause.</p></div>
   <div><h3>Zu zweit an einer Tastatur</h3><p>Erste: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> und <kbd>Leertaste</kbd>. Zweite: <kbd>Pfeiltasten</kbd> und <kbd>Enter</kbd>.</p></div>
   <div><h3>Mit Ball</h3><p>Tippen: Pass in Laufrichtung, vor dem Tor ein Schuss. Halten: fester Schuss, vom Flügel eine hohe Flanke, sonst ein langer Ball. Der Ring am Fuß zeigt die Kraft. Ist er rot, fliegt der Schuss leicht drüber.</p></div>
-  <div><h3>Einwurf</h3><p>Richtung lenken, dann drücken. Tippen wirft kurz, halten weit.</p></div>
+  <div><h3>Einwurf</h3><p>Lenken verschiebt den Zielkreis auf dem Rasen, drücken wirft genau dorthin. In der Nähe eines Mitspielers rastet der Kreis ein.</p></div>
+  <div><h3>Abwurf</h3><p>Hat Dein Torwart den Ball: Tippen rollt ihn kurz ab, halten wirft ihn weit nach vorn. Lenken bestimmt die Richtung, der Ring zeigt den Mitspieler.</p></div>
+  <div><h3>Freistoß und Ecke</h3><p>Der Ball liegt, bis Du schießt. Lenken wählt die Richtung. Tippen spielt kurz ab. Halten schießt lang: nah am Tor direkt aufs Tor (hoch oder runter lenken wählt die Ecke), von außen und bei der Ecke als Flanke.</p></div>
+  <div><h3>Verletzungen und Nachspielzeit</h3><p>Harte Grätschen können den Gegner verletzen. Er humpelt dann hinaus oder kommt auf die Trage, und ein neuer Spieler kommt. Drücken überspringt die Szene. Fouls, Karten und Verletzungen verlängern die Halbzeit.</p></div>
   <div><h3>Elfmeter</h3><p>Links oder rechts lenken wählt die Ecke. Tippen schießt flach, halten schießt härter und höher. Ist der Kreis rot, geht der Ball oft drüber. Im Tor lenkst Du beim Schuss in die Ecke, in die der Torwart springen soll.</p></div>
-  <div><h3>Super-Dribbling</h3><p>Mit Ball dreimal schnell hin und her lenken, auch mitten im Lauf. Mit etwas Glück wird dem Gegner schwindlig, und er torkelt. Danach ist fünf Sekunden Pause: Wer es sofort wieder versucht, stolpert oft über die eigenen Füße.</p></div>
+  <div><h3>Turnier</h3><p>Acht Mannschaften, drei Runden. Steht es am Ende unentschieden, gibt es Elfmeterschießen. Das Finale ist eine Stufe schwerer. Der Stand bleibt gespeichert.</p></div>
+  <div><h3>Laufen und passen</h3><p>Wer geradeaus läuft, sprintet von selbst. Der dünne Ring zeigt, wen der nächste Pass erreicht. Startet ein Mitspieler in die Lücke, kommt der Ball in den Lauf.</p></div>
+  <div><h3>Tricks</h3><p><b>Übersteiger:</b> nah am Gegner kurz zur Seite und gleich wieder zurück lenken. <b>Hackentrick:</b> kurz nach hinten und sofort wieder nach vorn, der Ball fliegt über den Gegner. <b>Hackenpass:</b> im Lauf nach hinten lenken und dabei tippen. <b>Super-Dribbling:</b> dreimal schnell hin und her, dem Gegner wird oft schwindlig. Danach fünf Sekunden warten, sonst stolperst Du.</p></div>
+  <div><h3>Rückpass</h3><p>Richtung eigenes Tor lenken und tippen. Der Torwart nimmt den Ball mit dem Fuß an, die Hand ist dann verboten. Spiel ihn bald ab, Gegner dürfen ihn angreifen.</p></div>
   <div><h3>Ohne Ball</h3><p>Du lenkst immer den Spieler am Ball. Lässt Du los, läuft er von selbst hin. Taste drücken heißt grätschen: je länger gehalten, desto härter und desto eher gibt es Karten.</p></div>
-  <div><h3>Hohe Bälle</h3><p>Taste drücken, wenn der Ball in der Luft kommt: Kopfball. Wer dabei vom Tor weg läuft, macht einen Fallrückzieher.</p></div>
+  <div><h3>Hohe Bälle</h3><p>Taste drücken, wenn der Ball in der Luft kommt: Kopfball. Ein Fallrückzieher gelingt nur selten: nah am Tor, wenn Du dabei vom Tor weg lenkst.</p></div>
   <div><h3>Auf dem Handy</h3><p>Links lenken, rechts drücken. Am besten quer halten. Zu zweit hier hat jeder eine Bildschirmhälfte.</p><p id="fsh" hidden>Am iPhone gibt es die Vollbild-Taste nicht, weil Apple das dort nur für Videos erlaubt. Das Spiel nutzt trotzdem die ganze verfügbare Fläche.</p></div>
   <div><h3>Auf zwei Geräten</h3><p>Einer tippt „Auf zwei Geräten“ und schickt den Link dem anderen. Der öffnet ihn und tippt „Mitspielen“. Eine Anmeldung braucht Ihr nicht.</p></div>
-  <div><h3>Regeln</h3><p>Zwei Halbzeiten mit Seitenwechsel, Freistoß, Elfmeter, Gelb und Rot. Abseits gibt es nicht. Nach dem Abpfiff laufen die besten Szenen.</p></div>
+  <div><h3>Regeln</h3><p>Zwei Halbzeiten mit Seitenwechsel, Freistoß, Elfmeter, Gelb und Rot. Abseits gibt es nicht. Nach jedem Tor kommt eine Zeitlupe, tippen überspringt sie. Nach dem Abpfiff laufen die besten Szenen.</p></div>
  </div><button id="hx">Schließen</button></dialog>
 </div>
 <script>window.RAUM={name:"pass",...window.RAUM}</script><script src="../online/peerjs.min.js"></script><script src="../online/raum.js"></script>
