@@ -87,11 +87,11 @@ const KOPF=[[0,1,2,3],[1,0,3,7,2],[3,4,7,2],[4,5,6],[5,6,4]],kopfOf=(skin,s,n)=>
 const SCHATTEN=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});
 export class Figur{
  constructor(body,o){this.b=body;const s0=o.seed,g=this.geo=body.geo(o.keeper,kopfOf(SKIN[(s0*7+(s0>7?2:0))%5],s0,body.gesichter));this.col=new T.BufferAttribute(new Float32Array(body.n*3),3);g.setAttribute('color',this.col);const kit=new Float32Array(body.n);for(let i=0;i<body.n;i++)kit[i]=body.RA[i*2];g.setAttribute('reg',new T.BufferAttribute(kit,1));
-  this.u={kitMap:{value:null},go:{value:0},ti:{value:0},nass:{value:0},sch:{value:0},haar:{value:new T.Color},iris:{value:new T.Color},maske:{value:body.maske},bart:{value:0},som:{value:0},mal:{value:new T.Vector4},mie:{value:new T.Vector4},mik:{value:body.mk},schw:{value:0},dreck:{value:0}};const fein=body.n>6000;const m=this.mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,envMapIntensity:1.35});m.alphaToCoverage=fein;m.onBeforeCompile=s=>{Object.assign(s.uniforms,this.u);s.vertexShader='attribute float reg;attribute vec2 kuv;attribute vec4 mi0,mi1,mi2,mi3;uniform vec4 mie,mik;varying float vI;varying vec2 vK;uniform float go,ti;varying float vR;varying vec3 vB;varying float vBn;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  this.u={kitMap:{value:null},go:{value:0},ti:{value:0},nass:{value:0},sch:{value:0},haar:{value:new T.Color},iris:{value:new T.Color},maske:{value:body.maske},bart:{value:0},som:{value:0},mal:{value:new T.Vector4},blick:{value:new T.Vector2},mie:{value:new T.Vector4},mik:{value:body.mk},schw:{value:0},dreck:{value:0}};const fein=body.n>6000;const m=this.mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,envMapIntensity:1.35});m.alphaToCoverage=fein;m.onBeforeCompile=s=>{Object.assign(s.uniforms,this.u);s.vertexShader='attribute float reg;attribute vec2 kuv;attribute vec4 mi0,mi1,mi2,mi3;uniform vec4 mie,mik;varying float vI;varying vec2 vK;uniform float go,ti;varying float vR;varying vec3 vB;varying float vBn;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xyz*a.w;}vR=reg;vK=kuv;vB=position;vBn=normal.z;
    // Stoff flattert am Saum und an den Ärmeln, je schneller, desto mehr
    if(reg>.5&&reg<2.5){float h=reg<1.5?max(1.-smoothstep(.90,1.12,position.y),smoothstep(.22,.36,abs(position.x))*.7):1.-smoothstep(.65,.82,position.y);transformed+=normal*h*go*(.011*sin(ti*19.+position.y*31.+position.x*23.)+.007*sin(ti*31.-position.x*47.+position.z*20.));transformed.z-=h*go*.016;}`);
-   s.fragmentShader=`uniform sampler2D kitMap;uniform float go,ti,nass,sch;uniform vec3 haar,iris;uniform sampler2D maske;uniform float bart,schw,som,dreck;uniform vec4 mal,mie;varying float vI;varying vec2 vK;float gR;vec3 rp;varying float vR;varying vec3 vB;varying float vBn;
+   s.fragmentShader=`uniform sampler2D kitMap;uniform float go,ti,nass,sch;uniform vec3 haar,iris;uniform sampler2D maske;uniform float bart,schw,som,dreck;uniform vec4 mal,mie;uniform vec2 blick;varying float vI;varying vec2 vK;float gR;vec3 rp;varying float vR;varying vec3 vB;varying float vBn;
    float h3(vec3 p){return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5);}
    float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
    vec3 stoff(vec3 N,vec3 P,float h){vec3 X=dFdx(P),Y=dFdy(P),A=cross(Y,N),B=cross(N,X);float d=dot(X,A);vec3 g=sign(d)*(dFdx(h)*A+dFdy(h)*B);return normalize(abs(d)*N-g);}\n`+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
@@ -112,9 +112,9 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
     // Schweiß: feuchte Haut, einzelne Perlen auf Stirn und Schläfen
     b=mix(b,b*vec3(1.02,.88,.85),schw*.55);diffuseColor.rgb=b;gR=mix(.56,.58,mk.g)-.17*schw-.08*exp(-x*x*900.)*smoothstep(.06,.08,vB.z)+.2*max(mk.r,st);gR=mix(gR,1.,mh);}
    // Auge: Lederhaut, Iris mit dunklem Rand und Fasern, Pupille, Schatten des Oberlids
-   if(vR>5.5&&vR<6.5){vec2 e=vK*2.-1.;float r=length(e),w=atan(e.y,e.x),fa=.80+.35*n3(vec3(cos(w)*9.,sin(w)*9.,r*7.));vec3 c=vec3(.60,.555,.515)*(1.-.30*smoothstep(.45,.95,r));c=mix(c,vec3(.55,.30,.26),.22*smoothstep(.55,.9,abs(e.x)));
+   if(vR>5.5&&vR<6.5){vec2 e0=vK*2.-1.,e=e0-blick;float r=length(e),w=atan(e.y,e.x),fa=.80+.35*n3(vec3(cos(w)*9.,sin(w)*9.,r*7.));vec3 c=vec3(.60,.555,.515)*(1.-.30*smoothstep(.45,.95,r));c=mix(c,vec3(.55,.30,.26),.22*smoothstep(.55,.9,abs(e0.x)));
     vec3 ir=iris*fa*mix(1.5,.75,smoothstep(.16,.40,r));ir=mix(ir,iris*.18,smoothstep(.345,.415,r));c=mix(c,ir,smoothstep(.435,.405,r));c=mix(c,vec3(.006),smoothstep(.175,.150,r));
-    diffuseColor.rgb=c*(1.-.62*smoothstep(-.02,.42,e.y))*(1.-.2*smoothstep(.2,.45,-e.y));}
+    diffuseColor.rgb=c*(1.-.62*smoothstep(-.02,.42,e0.y))*(1.-.2*smoothstep(.2,.45,-e0.y));}
    // Wimpern: einzelne Härchen, unten kürzer und lichter; Zähne nur bei offenem Mund
    if(vR>7.5){float ob=step(.5,vK.y),v=(vK.y-.5*ob)*2.,u=vK.x*mix(20.,30.,ob),w=u+v*(vK.x-.35)*3.,k=abs(fract(w)-.5)*2.,wf=fwidth(w),ln=.65+.35*h3(vec3(floor(w),ob,3.));diffuseColor.rgb=vec3(.012,.008,.006);diffuseColor.a=max(mix(smoothstep(0.,.25+wf,(1.-v/ln)*.75-k*.62),.42*(1.-v),smoothstep(.6,1.5,wf))*mix(.55,1.,ob),smoothstep(.16,.04,v)*mix(.35,.9,ob));if(diffuseColor.a<${fein?".05":".5"})discard;}
    else if(vR>6.5&&mie.y<.18)discard;
@@ -124,9 +124,9 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
    // ohne Schuh: helle Socke mit Loch am großen Zeh
    if(sch>.5&&vR>3.5&&vR<4.5&&vB.x<0.)diffuseColor.rgb=vB.z>.115?vec3(.72,.42,.30):vec3(.86,.84,.78);`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=vR<.5?gR-.12*nass:vR<3.5?.80-.3*nass:vR<4.5?.30:vR<5.5?.65:.22;')
-   .replace('#include <normal_fragment_maps>',fein?`{float h=0.;if(vR>.5&&vR<2.5){vec3 q=vB*vec3(8.,15.,8.)+vec3(vB.y*7.,-ti*1.1*go,0.);h=(1.-abs(n3(q)*2.-1.))*.0070+(1.-abs(n3(q*2.1+5.)*2.-1.))*.0028;float w=fwidth(vB.y)*420.;h+=.00035*sin(vB.y*1250.)*(1.-smoothstep(.5,1.6,w*3.));h*=10.;}
+   .replace('#include <normal_fragment_maps>',fein?`{float h=0.;if(vR>.5&&vR<2.5){vec3 q=vec3(vB.x*9.+vB.y*6.+vB.z*3.,vB.y*8.-vB.x*7.-ti*1.1*go,vB.z*9.+vB.x*4.-vB.y*3.);float n1=n3(q)*2.-1.,n2=n3(q.zxy*1.9+5.)*2.-1.;h=sqrt(n1*n1+.05)*-.0046+sqrt(n2*n2+.06)*-.0018;float w=fwidth(vB.y)*420.;h+=.00035*sin(vB.y*1250.)*(1.-smoothstep(.5,1.6,w*3.));h*=10.;}
      else if(vR>2.5&&vR<3.5)h=.0045*sin(vB.x*420.)*(1.-smoothstep(.5,1.4,fwidth(vB.x)*420.));else if(vR<.5)h=n3(vB*55.)*.003+(vB.y>1.5?(n3(rp*620.)*.0008+n3(rp.zxy*1250.)*.0009)*smoothstep(1.495,1.535,vB.y)*(1.-smoothstep(.3,1.,fwidth(vB.y)*900.))+n3(vB*160.)*.0010+texture2D(maske,vK).g*n3(vB*vec3(1100.,160.,300.))*.0016+texture2D(maske,vK).r*n3(vB*vec3(900.,160.,900.))*.002+schw*.0011*smoothstep(.62,.84,n3(vB*190.)*.6+n3(vB*330.)*.4)*smoothstep(1.60,1.67,vB.y):0.);normal=stoff(normal,-vViewPosition,h);}`:'')
-   .replace('#include <opaque_fragment>',`float rn=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);if(vR>7.5)outgoingLight=diffuseColor.rgb;else if(vR>5.5&&vR<6.5){outgoingLight=min(outgoingLight,diffuseColor.rgb*1.05+.012)+vec3(.5)*smoothstep(.062,.035,length(vK*2.-1.-vec2(.10,.10)));}else if(vR<.5){outgoingLight+=diffuseColor.rgb*(vec3(.13,.06,.045)*(.3+rn)+.085);
+   .replace('#include <opaque_fragment>',`float rn=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);if(vR>7.5)outgoingLight=diffuseColor.rgb;else if(vR>5.5&&vR<6.5){outgoingLight=min(outgoingLight,diffuseColor.rgb*1.05+.012)+vec3(.5)*smoothstep(.062,.035,length(vK*2.-1.-blick*.5-vec2(.10,.10)));}else if(vR<.5){outgoingLight+=diffuseColor.rgb*(vec3(.13,.06,.045)*(.3+rn)+.085);
    // Licht dringt in die Haut ein: rötlicher, weicher Übergang zwischen Licht und Schatten
    float nl=dot(normal,directionalLights[0].direction);outgoingLight+=diffuseColor.rgb*directionalLights[0].color*vec3(.030,.009,.005)*exp(-pow((nl-.02)*4.2,2.));}else if(vR<3.5)outgoingLight+=diffuseColor.rgb*rn*.22;
    #include <opaque_fragment>`)};m.customProgramCacheKey=()=>'figur'+fein;
@@ -141,10 +141,12 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
    q.fragmentShader='varying float vD;varying vec3 vH;\nfloat h2(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}\n'+q.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    float w=atan(vH.x,vH.z+.03),nah=1.-smoothstep(.4,1.6,fwidth(w)*70.),q0=n2(vec2(w*70.+n2(vH.yz*60.)*3.,vH.y*42.)),q1=n2(vec2(w*170.+n2(vH.yz*90.)*2.,vH.y*70.));
    if(vD<.0012+.0045*mix(.5,q1,nah))discard;diffuseColor.rgb*=mix(1.,.45+.75*q0+.45*q1,nah)*mix(.6,1.,smoothstep(.001,.009,vD));`)};const hr=new T.Mesh(body.hair[h],this.hairMat);hr.castShadow=true;bones[4].add(hr);if(fein){const f=this.fell=new T.Mesh(fell(body,h),fellStoff(h));f.material.color=this.hairMat.color;f.receiveShadow=true;f.visible=false;bones[4].add(f)}
-  this.size=.965+((s*37)%11)/11*.08;this.root.scale.set(10*this.size,10*this.size,10*this.size);
+  this.size=.965+((s*37)%11)/11*.08;this.statur();
   this.keeper=o.keeper;this.seed=s;this.cur=new Float32Array(51);this.tar=new Float32Array(51);this.X=new Float32Array(4);this.x=new Float32Array(4);this.ph=s;this.yaw=0;this.kick=0;this.wurf=0;this.abw=0;this.elb=[0,0]}
+ // Statur: schmal bis kräftig, der Kopf bleibt dabei gleich groß
+ statur(){const b=this.breit=.955+((this.seed*23)%13)/12*.095,z=10*this.size;this.root.scale.set(z*b,z,z*b);this.bones[4].scale.set(1/b,1,1/b)}
  // Einwechslung: andere Person im selben Trikot
- neu(seed){const s=this.seed=seed;this.skin=SKIN[(s*3+1)%5];this.hairMat.color.set(HAIR[SKIN.indexOf(this.skin)>2?s%2:(s*5+1)%6]);this.gesicht();const[p,n]=this.b.form(kopfOf(this.skin,s,this.b.gesichter));this.geo.setAttribute('position',p);this.geo.setAttribute('normal',n);this.stun0=0}
+ neu(seed){const s=this.seed=seed;this.skin=SKIN[(s*3+1)%5];this.hairMat.color.set(HAIR[SKIN.indexOf(this.skin)>2?s%2:(s*5+1)%6]);this.gesicht();const[p,n]=this.b.form(kopfOf(this.skin,s,this.b.gesichter));this.geo.setAttribute('position',p);this.geo.setAttribute('normal',n);this.stun0=0;this.statur()}
  gesicht(){const s=this.seed;this.u.som.value=[0,0,.9,0,.45,0][(s*5+2)%6];this.u.mal.value.set((s%2?1:-1)*(.024+(s*7%5)*.006),1.585+(s*3%7)*.009,0,s%3?1:0);this.u.bart.value=[.16,.62,.22,.34,.92,.12,.45][s%7];this.u.iris.value.set(SKIN.indexOf(this.skin)>1?['#3a2113','#2b180e'][s%2]:['#5d3d22','#54728c','#5f6d4a','#46301d','#6b8296'][s%5])}
  dress(k,num,nm=this.seed%64){this.u.kitMap.value?.dispose();this.u.kitMap.value=shirt(k,num,num?NAMES[nm]:'');const R=[C(this.skin),C('#fff'),C(k.P),C(k.C),C(k.B||'#f4f6f8'),C(k.H||'#ff5a40'),C('#f3f1ec'),C('#d9d3c4'),this.hairMat.color],J=C(k.J),{RA,P,n}=this.b,c=this.col;
   for(let i=0;i<n;i++){const r=RA[i*2],a=RA[i*2+1]/255,y=P[i*3+1],long=r==0&&this.keeper&&y>.8&&y<1.42&&abs(P[i*3])>.17,q=long?J:R[r],s=r==4&&y<.018?.25:r==3&&y>.392?.8:1,d=a*s;let R0=q.r*d,G0=q.g*(r==0?a**1.25:d),B0=q.b*(r==0?a**1.35:d);
@@ -162,11 +164,21 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
   const vor=s.vor??1,quer=s.quer||0,dw=v<1.2?min(1,abs(this.w||0)/3):0;this.ph+=dt*2*PI*(v/(1.25+.27*v)*(vor<-.3?-1:1)+dw*1.5);const f=this.ph,sf=sin(f),cf=cos(f);
   // Schräglage in der Kurve, Vorlage beim Antritt, Rücklage beim Bremsen
   const acc=clamp((v-(this.v0??v))/dt,-22,22);this.v0=v;this.ac=(this.ac||0)+(acc-(this.ac||0))*min(1,dt*7);this.lean=(this.lean||0)+(clamp((this.yr||0)*v*.022,-.42,.42)-(this.lean||0))*min(1,dt*8);
-  // Laufen und Stehen
-  const L=(l,k,c)=>this.leg(l,k*(.2+.62*A)*min(1,A*4)*abs(vor)+.16*A,.12+A*.12+(1.75-.9*abs(quer))*A*max(0,c)+.25*A*max(0,-k)+dw*.55*max(0,c)*(1-A),.05+.05*abs(quer)+(l?1:-1)*quer*k*.42*min(1,A*2.2),-.1*A+.35*A*max(0,-k));L(true,sf,cos(f+.25));L(false,-sf,-cos(f+.25));
-  const aw=min(1,A*3);this.arm(true,-sf*(.25+.75*A)*aw,.16+.12*A,.25+1.3*A);this.arm(false,sf*(.25+.75*A)*aw,.16+.12*A,.25+1.3*A);
-  X[1]=.05+.2*A*vor+this.ac*.018;X[2]=this.lean;X[0]=-.02-.035*A+abs(cf)*.075*A;this.set(0,0,.16*sf*A,0);this.set(1,.04,-.14*sf*A,0);this.set(2,.04+sin(W*1.7)*.02,-.2*sf*A,0);this.set(4,-.1*A+.02,0,0);
-  if(v<.5){const b=sin(W*2.2);this.leg(true,.12,.22+.03*b,.12);this.leg(false,.06,.18+.03*b,.12);X[0]=-.025;if(s.wait&&this.seed%3==0){this.arm(true,-.35,.75,1.75,.9);this.arm(false,-.35,.75,1.75,-.9)}}
+  // Laufen: Knie zieht gebeugt nach vorn, Bein streckt sich zum Aufsetzen, drückt hinten lang ab; Ferse schwingt hoch
+  const g=min(1,A*4),R=A*A*(3-2*A),L=(l,k,c,p)=>this.leg(l,(k*(.24+.56*A)*abs(vor)+.17*A)*g+.05*A*max(0,k),.10+.16*A+(1.55-.8*abs(quer))*(.45*A+.55*R)*Math.pow(max(0,c),1.3)+.22*A*max(0,p)*max(0,p)+dw*.55*max(0,c)*(1-A),.035+.05*abs(quer)+(l?1:-1)*quer*k*.42*min(1,A*2.2),-.16*A*max(0,k)+.50*A*max(0,-k)*(c<0?1:.6));
+  L(true,sf,cos(f-.30),cos(f+PI));L(false,-sf,-cos(f-.30),cos(f));
+  // Arme: Ellbogen gebeugt, hinten weit hoch, vorn vor die Brust; jeder Spieler schwingt etwas anders
+  const aw=min(1,A*3),ar=.9+.2*((this.seed*7)%5)/4,sw=(l,k)=>this.arm(l,((k>0?.62:.95)*k*(.30+.70*A)*ar-.10*A)*aw+.06*(1-aw),.10+.10*A-.10*A*max(0,k),.30+1.22*A+.38*A*k,.25*A*max(0,k)*(l?-1:1));sw(true,-sf);sw(false,sf);
+  X[1]=.03+.17*A*vor+this.ac*.018;X[2]=this.lean;X[0]=-.015-.045*A+.022*(1-R)*g*abs(cf);this.set(0,.03*A,.15*sf*A,.05*cf*A);this.set(1,.03,-.12*sf*A,-.04*cf*A);this.set(2,.03+sin(W*1.7)*.018*(1+(this.puste||0)*2.2),-.22*sf*A,0);this.set(4,-.17*A+.02,.17*sf*A,0);
+  if(v<.5){// Stehen: Gewicht auf einem Bein, ab und zu Seitenwechsel; jeder hat seine Haltung
+   const h=(this.seed*5+2)%7,q=W*(.13+.02*h)%2,u=clamp((q<1?q:2-q)*7-3,0,1),b=ease(u)*2-1,k=.055*b,l=b>0,m=abs(b);
+   this.set(0,0,.10*b,k);this.set(1,0,-.05*b,-k*1.1);this.set(2,.05+sin(W*1.7)*.018*(1+(this.puste||0)*3),-.06*b,-k*.4);
+   this.leg(true,.07+(l?0:.16*m),.10+(l?0:.30*m),.10-k+(l?0:.05*m));this.leg(false,.07+(l?.16*m:0),.10+(l?.30*m:0),.10+k+(l?.05*m:0));t[25]=.24;t[43]=-.24;X[0]=-.015;
+   this.arm(true,.10+.03*sin(W*1.1),.10,.36);this.arm(false,.06-.03*sin(W*1.3),.10,.42);this.set(4,.03+.05*sin(W*.43),.30*sin(W*.31)*sin(W*.17+h),.03*b);
+   if(s.wait){if(h==1||h==4){this.arm(true,-.50,.62,1.70,-1.3);this.arm(false,-.50,.62,1.70,1.3)}
+    else if(h==2){this.arm(true,-.35,.75,1.75,-1.5);this.arm(false,-.30,.75,1.70,1.5)}
+    else if(h==5&&(W*.11)%1<.45){/* lockert die Beine */const w=sin(W*9);X[3]=.035*abs(w);this.leg(true,.12+.10*max(0,w),.25+.45*max(0,w),.09);this.leg(false,.12+.10*max(0,-w),.25+.45*max(0,-w),.09);this.arm(true,.1,.18+.1*abs(w),.5);this.arm(false,.1,.18+.1*abs(w),.5)}
+    else if(h==6&&(this.puste||0)>.35){/* Hände auf den Knien, holt Luft */X[0]=-.10;X[1]=.62;this.leg(true,.72,.62,.12);this.leg(false,.72,.62,.12);this.arm(true,.42,.06,.30);this.arm(false,.42,.06,.30);this.set(4,-.42)}}}
   // Seitwärts und rückwärts: tiefer Schwerpunkt, Arme offen
   if(vor<.8&&v>.4){const k=min(1,(1-vor)*1.2);X[0]-=.06*k;X[1]+=.10*k;this.arm(true,.25-sf*.2,.55*k+.15,.75);this.arm(false,.25+sf*.2,.55*k+.15,.75)}
   // Richtungswechsel: Blick und Schultern voraus, bei scharfer Wende tief in die Knie und mit dem äußeren Bein abstützen
@@ -196,7 +208,7 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
   if(s.zupf==2){rate=18;X[1]-=.20;this.arm(true,.35,1.35,.45);this.arm(false,.35,1.35,.45);this.set(2,-.14,.12*sin(W*12),0);this.set(4,-.2,-.3,0)}
   // Aufstellung vor dem Spiel: aufrecht, Hände hinter dem Rücken oder an der Seite, einer winkt
   if(s.stolz&&v<.5){X[0]=-.01;X[1]=-.03;this.leg(true,.02,.06,.10);this.leg(false,.02,.06,.10);this.set(2,-.05+.015*sin(W*1.7));if(s.stolz==2){this.arm(false,.35,2.55+.16*sin(W*7),.5+.25*sin(W*7));this.arm(true,0,.16,.25)}else{this.arm(true,0,.16,.22);this.arm(false,0,.16,.22)}}
-  if(s.finger){this.arm(false,1.35,.25,1.25);this.arm(true,-.35,.75,1.75,.9);this.set(4,-.22,-.25,0)}
+  if(s.finger){this.arm(false,1.35,.25,1.25);this.arm(true,-.50,.62,1.70,-1.3);this.set(4,-.22,-.25,0)}
   // Einwurf: bücken, Ball mit beiden Händen hinter den Kopf, beim Wurf schwingen Arme und Oberkörper nach vorn
   if(s.ein!=null){rate=13;if(s.ein<.34){this.leg(true,.75,1.15,.12);this.leg(false,.55,1.05,.12);this.arm(true,.95,.08,.1,-.1);this.arm(false,.95,.08,.1,.1);X[0]=-.30;X[1]=.95;this.set(4,.1)}
    else{const c=s.kraft||0;this.leg(true,.22,.25+.2*c,.12);this.leg(false,-.12,.2+.25*c,.12);this.arm(true,2.75+.25*c,.12,1.0+.35*c,-.2);this.arm(false,2.75+.25*c,.12,1.0+.35*c,.2);X[0]=-.03-.05*c;X[1]=-.06-.16*c;this.set(2,-.10-.14*c);this.set(4,.12)}}
@@ -232,7 +244,7 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
    else if(j==6){/* stemmt den Pokal */this.arm(true,2.8+.1*sin(W*5),-.12,.3,-.1);this.arm(false,2.8+.1*sin(W*5),-.12,.3,.1);X[3]=max(0,sin(W*5))*.16;this.set(4,-.3)}
    else if(j==4){/* Tänzchen */this.arm(true,.9+.5*sin(W*8),.7,1.6);this.arm(false,.9-.5*sin(W*8),.7,1.6);this.set(0,0,.5*sin(W*8),.12*sin(W*8));this.leg(true,.25+.3*max(0,sin(W*8)),.6,.2);this.leg(false,.25+.3*max(0,-sin(W*8)),.6,.2);X[0]=-.06}
    else{this.arm(false,.5,2.7,.15);this.arm(true,0,.3,.6)}}
-  if(s.sad){this.set(4,.55);this.set(2,.2);if(this.seed%2){this.arm(true,1.9,.55,2.1,-.3);this.arm(false,1.9,.55,2.1,.3)}else if(v<.6){this.arm(true,-.35,.75,1.75,.9);this.arm(false,-.35,.75,1.75,-.9)}}
+  if(s.sad){this.set(4,.55);this.set(2,.2);if(this.seed%2){this.arm(true,1.9,.55,2.1,-.3);this.arm(false,1.9,.55,2.1,.3)}else if(v<.6){this.arm(true,-.50,.62,1.70,-1.3);this.arm(false,-.50,.62,1.70,1.3)}}
   if(s.plead){const u=.12*sin(W*9);this.arm(true,.75+u,.75,1.15,.5);this.arm(false,.75-u,.75,1.15,-.5);this.set(4,-.12,.25*sin(W*5),0);X[0]=-.05}
   // nach Rot: schimpft mit dem Schiedsrichter (Zeigefinger, dann Arme hoch), im Gehen winkt er ab
   if(s.zorn){const w=(W*.55)%1,h=sin(W*11);rate=20;if(v>.5){this.arm(false,1.5+.7*sin(W*6),.55,.35);this.set(4,.05,.35*sin(W*3),0)}else if(w<.55){this.arm(false,1.35+.22*h,.12,.35+.3*max(0,h));this.arm(true,-.25,.6,1.2,.5);X[1]=.20+.05*h;this.set(4,-.12+.08*h,.1*h);this.leg(true,.35,.35,.1);this.leg(false,-.15,.2,.12)}
@@ -259,12 +271,14 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
    else if(s.sad||s.sitz){b=.6;l=0;a=max(a,.18);o=this.seed%3==1?.28:0}else if(s.plead){b=.2;o=.12+.45*w;l=.2}else if(s.want||s.ruft){o=.2+.6*w;b=.15}
    else if(s.stun>0){a=max(a,s.ak==4||s.ak==3?.35:.7);o=.35}else if(this.kick>0||s.charge>0||s.slide>0||s.dive||s.air>0||s.druck){b=.7;o=.22;l=.3;a=max(a,.15)}
    else if(s.stolz){l=.25}else{o=puh*(.13+.10*sin(W*4.2))+.10*A;b=.12+.2*A}
-   const q=[a,o,l,b];for(let i=0;i<4;i++)z[i]+=(q[i]-z[i])*(1-Math.exp(-dt*(i?11:34)));this.u.mie.value.set(...z)}
+   const q=[a,o,l,b];for(let i=0;i<4;i++)z[i]+=(q[i]-z[i])*(1-Math.exp(-dt*(i?11:34)));this.u.mie.value.set(...z);
+   // Augen springen kurz voraus, der Kopf folgt; sonst wandert der Blick in kleinen Sprüngen
+   const n=Math.floor(s.t*.9+this.seed*.61),zu=k=>{const v=sin(n*12.9+k*78.2+this.seed*3.1)*43758.5;return v-Math.floor(v)-.5},e=this.u.blick.value,m=1-Math.exp(-dt*28),bx=clamp((s.look!=null?(s.look-(this.cur[13]||0))*.45:0)+dreh*.25+zu(1)*.16,-.26,.26),by=clamp(-.02+zu(2)*.08-(s.sad?.12:0),-.16,.10);e.x+=(bx-e.x)*m;e.y+=(by-e.y)*m}
   if(s.look!=null&&!s.hurt)t[13]=clamp(s.look,-.85,.85);
   const k=1-Math.exp(-dt*rate),c=this.cur,x=this.x;for(let i=0;i<51;i++)c[i]+=(t[i]-c[i])*k;for(let i=0;i<4;i++)x[i]+=(X[i]-x[i])*(fest?1:k);if(hard){x[1]=X[1];this.flip=1}else if(this.flip){x[1]+=2*PI;if(x[1]>PI)x[1]-=2*PI;this.flip=0}
   for(let i=0;i<17;i++)if(i!=6&&i!=12)this.bones[i].rotation.set(c[i*3],c[i*3+1],c[i*3+2]);this.bones[6].quaternion.setFromAxisAngle(AXL,c[18]);this.bones[12].quaternion.setFromAxisAngle(AXR,c[36]);
   this.tilt.position.y=.95+x[0]+x[3];this.tilt.rotation.set(x[1],0,x[2]);
-  const frei=this.auf>.35||this.hop<1||s.slide>0||s.stun>0||s.air>0||s.dive||x[3]>.05||s.joy==3||s.sitz;this.fk=this.fk||0;let ziel=0;if(!frei){this.tilt.updateMatrix();const m=this.sole(8),n=this.sole(14);ziel=clamp(.05*A*abs(cf)-min(m,n),-.16,.16)}this.fk+=(ziel-this.fk)*min(1,dt*(frei?14:26));this.tilt.position.y+=this.fk;
+  const frei=this.auf>.35||this.hop<1||s.slide>0||s.stun>0||s.air>0||s.dive||x[3]>.05||s.joy==3||s.sitz;this.fk=this.fk||0;let ziel=0;if(!frei){this.tilt.updateMatrix();const m=this.sole(8),n=this.sole(14);ziel=clamp(.075*R*sf*sf-min(m,n),-.20,.20)}this.fk+=(ziel-this.fk)*min(1,dt*(frei?14:26));this.tilt.position.y+=this.fk;
   this.u.go.value+=(min(1,v/6+(s.dive||s.air>0?.6:0))-this.u.go.value)*min(1,dt*6);this.u.ti.value=(W%200);
   {const k=s.turn?34:15+v*.6;let n=max(1,Math.ceil(dt/.012)),h=dt/n,y0=this.yaw;this.w=this.w||0;for(let i=0;i<n;i++){let d=s.yaw-this.yaw;d=atan2(sin(d),cos(d));this.w+=(d*k*k-2*k*this.w)*h;this.yaw+=this.w*h}this.yaw=atan2(sin(this.yaw),cos(this.yaw));var st=atan2(sin(this.yaw-y0),cos(this.yaw-y0))}this.yr=(this.yr||0)*.8+clamp(st/dt,-9,9)*.2;this.root.rotation.y=this.yaw;this.root.position.set(s.x,s.hoch||0,s.z)}
  // tiefster Punkt des Schuhs (Meter über dem Boden), nur aus Hüfte, Oberschenkel, Wade, Fuß gerechnet
