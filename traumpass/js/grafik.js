@@ -1,7 +1,7 @@
 // Verbindet den Spielstand mit dem 3D-Bild: Figuren, Ball, Schiedsrichter, Markierungen, Funken, Kameras.
 import * as T from 'three';
 import{buildStadium,HX,HZ,GH,GOAL,DEEP}from'./stadion.js';
-import{loadBody,Figur,M,NR}from'./figuren.js';
+import{loadBody,Figur,M,NR,nameNr}from'./figuren.js';
 import{createPost}from'./nachbild.js';
 const {sin,cos,abs,PI,min,max,hypot,atan2,random:rnd}=Math,clamp=(v,a,b)=>v<a?a:v>b?b:v,MX=320,MZ=184,R=1.5;
 export const P_COL=['#ffe14d','#46d9ff'];
@@ -75,7 +75,7 @@ export async function createView(cv,low){
   s.x=q.X;s.z=q.Z;f.pose(s,dt||1e-4)}
  /* G: Spielstand, a: Anteil zwischen zwei Rechenschritten, o: Anzeigeangaben */
  function draw(G,a,o){const dt=min(.05,o.dt),t=(S.mt+=dt),b=G.ball,on=G.phase;resize();sta.mood(o.mood);
-  const kk=o.key;if(kk!=kitK){kitK=kk;figs.forEach((f,i)=>{const t=i/M|0,n=i%M;f.dress(n?o.kits[t]:o.gk[t],String(NR[n]+(f.er?[11,2,13][f.er-1]||20:0)))});sta.dressFans(o.kits)}
+  const kk=o.key;if(kk!=kitK){kitK=kk;figs.forEach((f,i)=>{const t=i/M|0,n=i%M;f.dress(n?o.kits[t]:o.gk[t],String(NR[n]+(f.er?[11,2,13][f.er-1]||20:0)),nameNr(G.tm[t],n,f.er||0))});sta.dressFans(o.kits)}
   sta.board([o.names[0],o.names[1],o.score,o.clock],o.kits);
   const lp=(p,c,k)=>{const q=p[k];return q==null||abs(p[c]-q)>22?p[c]:q+(p[c]-q)*a},run=o.moving?1:0,pace=o.pace;
   let bx=lp(b,'x','ox')-MX,bz=lp(b,'y','oy')-MZ,by=lp(b,'z','oz');
@@ -99,7 +99,7 @@ export async function createView(cv,low){
   kn=0;let bi=0;const blob=(x,z,s,h=0)=>{ob.position.set(x,.08,z);ob.rotation.set(0,0,0);ob.scale.setScalar(s*(1+h*.02));ob.updateMatrix();blobs.setMatrixAt(bi++,ob.matrix)};
   const win=on=='over'?sieger(G):-1,puste=clamp(((G.half==2?.5:0)+min(1,G.time/(G.len||1))*.5-.35)/.6,0,1);
   const einl=o.ein>=0;sta.S.cho.value+=((einl||o.intro>.25?1:0)-sta.S.cho.value)*min(1,dt*2.2);
-  figs.forEach((f,i)=>{const p=G.pl[i],rot=on=='card'&&G.foul&&G.foul.card==2&&G.foul.p==i;f.root.visible=true;if((p.er||0)!=(f.er||0)){f.er=p.er||0;f.neu(i+2*M*f.er);const u=i/M|0,n=i%M;f.dress(n?o.kits[u]:o.gk[u],String(NR[n]+(f.er?[11,2,13][f.er-1]||20:0)))}if(einl){einlaufen(f,i,o.ein,dt,t);if(f.root.visible)blob(f.root.position.x,f.root.position.z,13);return}if(on=='med'&&G.med&&G.med.o==i)return;if(p.out||rot&&G.foul.z==2){bank(f,i,p.team,rot,dt*run,t,o);blob(f.root.position.x,f.root.position.z,13,0);return}f.bk=null;let x=lp(p,'x','ox')-MX,z=lp(p,'y','oy')-MZ;
+  figs.forEach((f,i)=>{const p=G.pl[i],rot=on=='card'&&G.foul&&G.foul.card==2&&G.foul.p==i;f.root.visible=true;if((p.er||0)!=(f.er||0)){f.er=p.er||0;f.neu(i+2*M*f.er);const u=i/M|0,n=i%M;f.dress(n?o.kits[u]:o.gk[u],String(NR[n]+(f.er?[11,2,13][f.er-1]||20:0)),nameNr(G.tm[u],n,f.er))}if(einl){einlaufen(f,i,o.ein,dt,t);if(f.root.visible)blob(f.root.position.x,f.root.position.z,13);return}if(on=='med'&&G.med&&G.med.o==i)return;if(p.out||rot&&G.foul.z==2){bank(f,i,p.team,rot,dt*run,t,o);blob(f.root.position.x,f.root.position.z,13,0);return}f.bk=null;let x=lp(p,'x','ox')-MX,z=lp(p,'y','oy')-MZ;
    // kleine Sprünge (Freistoß, Ecke) weich ausgleichen
    if(f.lx!=null){const d=hypot(x-f.lx,z-f.lz);if(d>9&&d<130&&!o.cut){f.off[0]+=f.lx-x;f.off[1]+=f.lz-z}else if(d>=130||o.cut)f.off[0]=f.off[1]=0}f.lx=x;f.lz=z;const ein=b.hand&&b.owner==i,k=Math.exp(-dt*(ein?3.4:5));f.off[0]*=k;f.off[1]*=k;const ov=hypot(...f.off);x+=f.off[0];z+=f.off[1];
    const still=on=='med'||on=='restart'||on=='half'||on=='over',v=on=='card'&&!(rot&&G.foul.z==1)?0:hypot(p.vx,p.vy)*6*pace*run*(still?0:1)+min(6,ov*.35),own=b.owner==i,yb=atan2(bx-x,bz-z),keep=i%M==0;
@@ -164,7 +164,10 @@ export async function createView(cv,low){
    if(S.fk>.01){const q=f.root.position,v=hypot(p.vx,p.vy)*6*pace,A=clamp(v/5.6,0,1),u=((f.ph-4.4)/(2*PI)%1+1)%1,r=6.2+A*1.3+(1.2+3.2*p.sprint)*A*4*u*(1-u),k=S.fk;bx+=(q.x+sin(f.yaw)*r-cos(f.yaw)*1.1-bx)*k;bz+=(q.z+cos(f.yaw)*r+sin(f.yaw)*1.1-bz)*k}
    if(b.owner<0&&S.wb){const g=S.wb;g[2]-=dt*7;if(g[2]>0){bx+=g[0]*g[2];bz+=g[1]*g[2]}else S.wb=null}else if(f)S.wb=[bx-(lp(b,'x','ox')-MX),bz-(lp(b,'y','oy')-MZ),1];
    ball.position.set(bx,by+R,bz)}
-  dv.set(ball.position.x-S.bx,0,ball.position.z-S.bz);const dl=dv.length();if(dl>.01&&dl<40){dv.set(dv.z,0,-dv.x).normalize();ball.quaternion.premultiply(qx.setFromAxisAngle(dv,dl/R*.7))}S.bx=ball.position.x;S.bz=ball.position.z;blob(S.bx,S.bz,6.5,ball.position.y);blobs.count=bi;blobs.instanceMatrix.needsUpdate=true;
+  dv.set(ball.position.x-S.bx,0,ball.position.z-S.bz);const dl=dv.length();if(dl>.01&&dl<40){dv.set(dv.z,0,-dv.x).normalize();
+   // Am Boden rollt der Ball, in der Luft behält er seinen Drall: Lupfer und lange Bälle drehen rückwärts, angeschnittene um die Hochachse
+   const luft=b.owner<0&&by>1.2;if(!luft){S.dr=dl/R*.7;S.luft=0}else if(!S.luft){S.luft=1;S.dr=b.vz>1.15?-min(.45,.16+sp*.05):min(.3,sp*.07)}
+   ball.quaternion.premultiply(qx.setFromAxisAngle(dv,luft?S.dr*dt*60*pace:S.dr));if(luft&&b.cv)ball.quaternion.premultiply(qx.setFromAxisAngle(v3.set(0,1,0),-Math.sign(b.cv)*min(.35,Math.abs(b.cv)*14)*dt*60*pace))}S.bx=ball.position.x;S.bz=ball.position.z;blob(S.bx,S.bz,6.5,ball.position.y);blobs.count=bi;blobs.instanceMatrix.needsUpdate=true;
   if(dl>40||o.cut)hist.length=0;hist.unshift(ball.position.clone());if(hist.length>TN)hist.pop();{const str=b.owner<0?clamp((sp-3)/2.4,0,1)*.5:0;S.tr=(S.tr||0)+(str-(S.tr||0))*min(1,dt*8);trail.visible=S.tr>.02&&hist.length>3;if(trail.visible){for(let i=0;i<TN;i++){const h=hist[min(i,hist.length-1)],n=hist[min(i+1,hist.length-1)];v3.subVectors(h,n);v4.subVectors(cam.position,h);v3.cross(v4);const l=v3.length()||1,w=R*.85*(1-i/TN);v3.multiplyScalar(w/l);tp.set([h.x+v3.x,h.y+v3.y,h.z+v3.z,h.x-v3.x,h.y-v3.y,h.z-v3.z],i*6);ta[i*2]=ta[i*2+1]=S.tr*(1-i/TN)**1.5}tg.attributes.position.needsUpdate=tg.attributes.a.needsUpdate=true}}
   // Markierungen
   rings.forEach((r,t)=>{const i=G.sel[t],p=G.pl[i],s=o.mark[t]&&!p.out&&!(G.pen&&i!=G.pen.k)&&(on=='play'||on=='restart');r.m.visible=r.a.visible=!!s;if(!s)return;r.a.visible=!G.pen;const f=figs[i].root.position;r.m.position.x=f.x;r.m.position.z=f.z;r.m.material.uniforms.f.value=G.charge[t]>5?G.charge[t]/36:0;r.a.position.set(f.x,24.5+sin(performance.now()/180)*.7,f.z);r.a.rotation.y=performance.now()/500});

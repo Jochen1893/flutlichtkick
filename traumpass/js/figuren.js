@@ -56,6 +56,8 @@ export const NAMES=['HAAKE','TILL','BOLTE','RUNGE','PFEIL','KNAUF','MOOS','ZANDE
  'KRANZ','DORN','SPECHT','HOLM','WIESEL','RABE','TANNER','QUAST','BIRKE','LOHSE','PFLUG','HECHT','DACHS','AMSEL','KIESEL','HALM','STEIG','FELD','GRABE','LINSE','MARDER','NAGEL','ZOBEL','RISPE',
  'BORKE','TREMEL','SANDER','KIRSCH','LUX','MOHN','PANKE','REUSE','SCHILF','TORF','ULME','VOGT','WANNE','ZIRBE','BUCHE','DILL','ESPE','FARN','GINSTER','HAGEN','IHLE','JOST','KORN','LINDE','MALVE','NUSS','OLM','PLATT'];
 
+// Jede Mannschaft hat ihre eigenen acht Namen, Einwechselspieler bekommen weitere
+export const nameNr=(tm,n,er=0)=>(tm*M+n+er*27)%64;
 // Hautton und Gesicht passen zusammen, der Rest ist Zufall
 const KOPF=[[0,1,2,3],[1,0,3,7,2],[3,4,7,2],[4,5,6],[5,6,4]],kopfOf=(skin,s,n)=>{const l=KOPF[SKIN.indexOf(skin)];return l[(s*5+(s/4|0))%l.length]%n};
 const SCHATTEN=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false});
@@ -110,7 +112,7 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
  // Einwechslung: andere Person im selben Trikot
  neu(seed){const s=this.seed=seed;this.skin=SKIN[(s*3+1)%5];this.hairMat.color.set(HAIR[SKIN.indexOf(this.skin)>2?s%2:(s*5+1)%6]);this.gesicht();const[p,n]=this.b.form(kopfOf(this.skin,s,this.b.gesichter));this.geo.setAttribute('position',p);this.geo.setAttribute('normal',n);this.stun0=0}
  gesicht(){const s=this.seed;this.u.som.value=[0,0,.9,0,.45,0][(s*5+2)%6];this.u.mal.value.set((s%2?1:-1)*(.024+(s*7%5)*.006),1.585+(s*3%7)*.009,0,s%3?1:0);this.u.bart.value=[.16,.62,.22,.34,.92,.12,.45][s%7];this.u.iris.value.set(SKIN.indexOf(this.skin)>1?['#3a2113','#2b180e'][s%2]:['#5d3d22','#54728c','#5f6d4a','#46301d','#6b8296'][s%5])}
- dress(k,num){this.u.kitMap.value?.dispose();this.u.kitMap.value=shirt(k,num,num?NAMES[this.seed%64]:'');const R=[C(this.skin),C('#fff'),C(k.P),C(k.C),C(k.B||'#f4f6f8'),C(k.H||'#ff5a40'),C('#f3f1ec'),C('#d9d3c4'),this.hairMat.color],J=C(k.J),{RA,P,n}=this.b,c=this.col;
+ dress(k,num,nm=this.seed%64){this.u.kitMap.value?.dispose();this.u.kitMap.value=shirt(k,num,num?NAMES[nm]:'');const R=[C(this.skin),C('#fff'),C(k.P),C(k.C),C(k.B||'#f4f6f8'),C(k.H||'#ff5a40'),C('#f3f1ec'),C('#d9d3c4'),this.hairMat.color],J=C(k.J),{RA,P,n}=this.b,c=this.col;
   for(let i=0;i<n;i++){const r=RA[i*2],a=RA[i*2+1]/255,y=P[i*3+1],long=r==0&&this.keeper&&y>.8&&y<1.42&&abs(P[i*3])>.17,q=long?J:R[r],s=r==4&&y<.018?.25:r==3&&y>.392?.8:1,d=a*s;let R0=q.r*d,G0=q.g*(r==0?a**1.25:d),B0=q.b*(r==0?a**1.35:d);
    c.setXYZ(i,R0,G0,B0)}c.needsUpdate=true}
  // Hilfen: Gliedmaßen in verständlichen Winkeln setzen
