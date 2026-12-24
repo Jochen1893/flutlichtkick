@@ -70,9 +70,9 @@ export async function createView(cv,low){
   const lp=(p,c,k)=>{const q=p[k];return q==null||abs(p[c]-q)>22?p[c]:q+(p[c]-q)*a},run=o.moving?1:0,pace=o.pace;
   let bx=lp(b,'x','ox')-MX,bz=lp(b,'y','oy')-MZ,by=lp(b,'z','oz');
   // Schuss erkannt?
-  const sp=hypot(b.vx,b.vy);if(S.owner>=0&&b.owner<0&&on=='play'&&sp>1){const f=figs[S.owner],p=G.pl[S.owner];if(S.hand)f.wurf=1;else if(!p.n&&!G.pen&&!S.fuss)f.abw=1;else if(p.tt>0&&p.tr==3)f.hacke=1;else if(!(p.air>0)){f.kick=1;chips(bx,bz,b.vx/sp,b.vy/sp,sp>3.6?12:4)}}S.owner=b.owner;S.hand=b.hand;S.fuss=b.fuss;
+  const sp=hypot(b.vx,b.vy);if(S.owner>=0&&b.owner<0&&on=='play'&&sp>1){const f=figs[S.owner],p=G.pl[S.owner];if(S.hand)f.wurf=1;else if(!p.n&&!G.pen&&!S.fuss)f.abw=1;else if(p.tt>0&&p.tr==3)f.hacke=1;else if(!(p.air>0)){f.kick=1;f.kraft=clamp((sp-1.4)/3,0,1);chips(bx,bz,b.vx/sp,b.vy/sp,sp>3.6?12:4)}}S.owner=b.owner;S.hand=b.hand;S.fuss=b.fuss;
   // Elfmeter: Schussbewegung im Moment des Kontakts
-  if(G.pen&&G.pen.s==3&&S.ps==2){figs[G.pen.k].kick=1;chips(bx,bz,b.vx/(sp||1),b.vy/(sp||1),8)}S.ps=G.pen?G.pen.s:0;
+  if(G.pen&&G.pen.s==3&&S.ps==2){figs[G.pen.k].kick=1;figs[G.pen.k].kraft=1;chips(bx,bz,b.vx/(sp||1),b.vy/(sp||1),8)}S.ps=G.pen?G.pen.s:0;
   // Ball im Tor bleibt im Netz hängen
   if(abs(bx)>HX+1&&abs(bz)<GOAL&&by<GH){const ov=abs(bx)-HX-(DEEP-2.4);if(ov>0){bx=Math.sign(bx)*(HX+DEEP-2.4)}if(on=='goal'&&S.phase=='play'||S.net==1){S.net=0;S.netT=.09}}
   if(S.netT>0){S.netT-=dt;if(S.netT<=0)sta.bulge(bx>0?1:0,by+2,bz,130)}
@@ -81,6 +81,10 @@ export async function createView(cv,low){
   // Super-Dribbling: der Ball tanzt quer zur Laufrichtung
   if(b.owner>=0&&(G.pl[b.owner].dr>0)){const p=G.pl[b.owner],w=sin((t+b.owner*1.7)*15)*3.1*min(1,p.dr/10);bx+=p.dy*w;bz-=p.dx*w;if(run&&rnd()<.35)chips(bx,bz,p.dx*.5,p.dy*.5,1)}
   if(o.cut&&on!='goal')S.conf=null;S.phase=on;
+  // Freistoßmauer: Wer steht (o.mau), hält die Hände schützend vor sich; beim Schuss springt die ganze Reihe
+  if(S.std==1&&!b.std&&b.owner<0&&on=='play')figs.forEach((f,i)=>{if(S.mau>>i&1)f.hoch=-.12-rnd()*.12});S.std=b.std;if(b.std==1)S.mau=o.mau|0;
+  // Annahme erkennen: freier Ball kommt zu einem Feldspieler
+  if(b.owner>=0&&S.frei&&on=='play'&&!b.hand&&!b.std&&(b.owner%M||b.fuss)&&hypot(b.vx-S.frei[0],b.vy-S.frei[1])>.5){const f=figs[b.owner];f.ann=0;f.art=S.frei[2]>8.5?2:S.frei[2]>4.5?1:0}S.frei=b.owner<0?[b.vx,b.vy,b.z]:null;
   // Figuren
   kn=0;let bi=0;const blob=(x,z,s,h=0)=>{ob.position.set(x,.08,z);ob.rotation.set(0,0,0);ob.scale.setScalar(s*(1+h*.02));ob.updateMatrix();blobs.setMatrixAt(bi++,ob.matrix)};
   const win=on=='over'?sieger(G):-1,puste=clamp(((G.half==2?.5:0)+min(1,G.time/(G.len||1))*.5-.35)/.6,0,1);
@@ -91,6 +95,18 @@ export async function createView(cv,low){
    const still=on=='med'||on=='restart'||on=='half'||on=='over',v=on=='card'&&!(rot&&G.foul.z==1)?0:hypot(p.vx,p.vy)*6*pace*run*(still?0:1)+min(6,ov*.35),own=b.owner==i,yb=atan2(bx-x,bz-z),keep=i%M==0;
    let yaw=ov>4?atan2(-f.off[0],-f.off[1]):v<.5&&!own&&!p.air&&!(p.slide>0)&&!(p.stun>0)?yb:keep&&abs(p.vy)>.4&&!own?atan2(p.vx+(i<M?1:-1)*(G.half==1?1:-1)*1.2,p.vy):atan2(p.dx,p.dy);
    const s={x,z,v,yaw,t,wait:still||on=='card',hold:own&&keep&&!b.fuss,wirft:own&&keep&&!b.fuss&&G.charge[p.team]>8?clamp((G.charge[p.team]-6)/30,0,1):0,charge:G.charge[p.team]>6&&own&&!ein&&!keep?clamp((G.charge[p.team]-6)/30,0,1):0,want:p.want>0,slide:on=='card'?0:p.slide,stun:p.stun,air:p.air-(run?a:0),ak:p.ak,dr:p.dr||(p.tt>0&&p.tr==1?p.tt:0),hk:p.tt>0&&p.tr==2?1-p.tt/36:0,druck:p.tt>0&&(p.tr==4||p.tr==5)?p.tr==4?-1:1:0,zupf:p.tt>0&&p.tr>5?p.tr-5:0,finger:own&&keep&&!b.fuss&&on=='play'&&(G.sd+G.st[4]*3+G.st[5]*5+G.st[2]+G.st[3])%4==1};f.puste=puste;f.u.schw.value=puste*(keep?.35:1);if(s.wirft)s.finger=false;if(s.finger)s.hold=false;if(p.air<=0)s.air=0;if(p.ak>1&&p.air>0)s.yaw=atan2(-(p.face||1),0),s.turn=40;
+   if(on=='play'&&!keep&&!ein&&!p.air&&!(p.stun>0)&&!(p.slide>0)){
+    const geg=b.owner>=0&&b.owner!=i&&G.pl[b.owner].team!=p.team,db=hypot(bx-x,bz-z),ks=b.owner<0&&sp>1&&(b.to==i||db<45)?((x-bx)*b.vx+(z-bz)*b.vy)/sp/sp:-1;
+    // Verteidiger bleiben beim langsamen Laufen dem Ball zugewandt und gehen seitwärts oder rückwärts mit; ebenso, wer einen Pass erwartet
+    if(ov<4&&v>=.5&&v<3.4&&(geg&&db<85&&db>9||ks>0&&ks<30&&db<60)){s.yaw=yb;const r=atan2(p.vx,p.vy)-f.yaw;s.vor=cos(r);s.quer=sin(r)}
+    if(ks>0&&ks<15&&abs((x-bx)*b.vy-(z-bz)*b.vx)/sp<11){s.nimm=1-ks/15;s.nart=by-R>8.5?2:by-R>4.5?1:0}
+    // über eine Grätsche springen
+    for(const g of G.pl)if(g.slide>0&&g.team!=p.team&&!g.out&&v>1.5){const q=hypot(g.x-p.x,g.y-p.y);if(q<20&&(g.x-p.x)*p.dx+(g.y-p.y)*p.dy>-4)f.hop??=0}
+   }
+   if(own&&f.ann!=null&&f.ann<1){f.ann+=dt*pace*2.7;s.ann=min(1,f.ann);s.nart=f.art}else f.ann=null;
+   if(on=='play'&&(o.mau>>i&1)){s.mauer=1;s.v=min(s.v,.4);s.look=0}
+   // Straucheln, Fallen und Aufstehen: Anfang merken
+   if(p.stun>0&&!(f.ps>0)){f.s0=p.stun;f.sv=v}else if(p.stun>f.ps+2)f.s0=p.stun;if(!(p.stun>0)&&f.ps>0&&f.s0>14&&p.ak<3)f.auf=1;if(!(p.slide>0)&&f.pg>0&&!(p.stun>0))f.auf=.9;f.ps=p.stun;f.pg=p.slide;s.s0=f.s0;s.sv=f.sv;
    // Einwurf: hinlaufen, Ball aufheben, über den Kopf nehmen
    if(ein){f.tw=ov>5||f.tw==null?0:min(9,f.tw+dt);if(ov<=5){s.v=0;s.ein=f.tw;s.kraft=clamp((G.charge[p.team]-6)/30,0,1);s.yaw=atan2(p.dx,p.dy)}}else f.tw=null;
    let l=yb-f.yaw;if(ein)l=0;s.look=atan2(sin(l),cos(l));if(abs(s.look)>2.2)s.look=0;
@@ -116,7 +132,7 @@ export async function createView(cv,low){
      s.dive=d;s.sad=0;if(d.g<.5)s.yaw=gx>0?-PI/2:PI/2;if(d.g>=1)f.dv=null}}
    // Schuh verloren
    if(p.bt>0&&!(f.bt>0)&&p.bt>380){const h=hypot(b.vx,b.vy)||1;S.bo={x,y:3,z,vx:b.vx/h*62,vy:62,vz:b.vy/h*62+14,i}}f.bt=p.bt;f.u.sch.value=p.bt>0?1:0;if(S.bo&&S.bo.i==i&&!(p.bt>0))S.bo=null;
-   f.u.nass.value=o.mood==2?1:0;if(o.cut){f.yaw=s.yaw;f.dv=null;f.kick=0;f.v0=v;f.yr=0}
+   f.u.nass.value=o.mood==2?1:0;if(o.cut){f.w=0;f.auf=0;f.hop=f.hoch=null;f.yaw=s.yaw;f.dv=null;f.kick=0;f.v0=v;f.yr=0}
    // Bei Karten steht niemand zwischen Kamera und Schiedsrichter
    if(on=='card'&&G.foul&&i!=G.foul.p&&i!=G.foul.o&&cam.position.y<34){const q=G.pl[G.foul.p],e=z-q.y+MZ;if(e>9&&e<95&&abs(x-q.x+MX-e*.33)<34)f.root.visible=false}
    // Beim Pokal bleibt der Blick auf den Kapitän frei
@@ -126,11 +142,17 @@ export async function createView(cv,low){
   {const w=on=='over'&&G.cup&&G.cup.r==2&&win==0?on2(G):-1;pokal.visible=w>=0;if(w>=0){const f=figs[w];f.root.updateMatrixWorld(true);f.hand(true,v3);f.hand(false,v4);v3.add(v4).multiplyScalar(.5);pokal.position.set(v3.x,v3.y+1.7,v3.z);pokal.rotation.y=f.yaw;const k=o.kits[win],c=[k.J,k.A,'#ffd76a','#ffffff'];if(!o.menu)for(let i=0;i<(low?1:3);i++)spark(v3.x+(rnd()-.5)*130,40+rnd()*24,v3.z+(rnd()-.5)*80,(rnd()-.5)*20,-4,(rnd()-.5)*20,3.2,1+rnd()*.8,c[rnd()*4|0],5)}}
   verletzt(G,dt*run,t);kreis.count=kn;kreis.instanceMatrix.needsUpdate=true;
   // Schiedsrichter: nach manchem Tor tanzt er kurz heimlich mit und tut dann, als wäre nichts gewesen
-  if(einl){const w=max(0,o.ein-1.5)*34+49,z=-139+min(w,E1);ref.at=[0,z];ref.v=0;if(o.ein<.05)ref.yaw=0;ref.pose({x:0,z,v:w<E1?3.2:0,yaw:0,t,look:0,stolz:1},dt);card.visible=false;blob(0,z,13)}else {const cd=on=='card'&&G.foul,p=cd&&G.pl[G.foul.p];let tx=clamp(bx-30,-230,230),tz=clamp(bz*.6-46,-100,70);if(cd&&!p.out){if(S.cp!=G.foul.p){S.cp=G.foul.p;S.cx=p.x-MX;S.cz=p.y-MZ}tx=S.cx-15;tz=S.cz-5}else S.cp=-1;const mit=on=='goal'&&G.star>=0&&(G.sd+G.score[0]*5+G.score[1]*7)%3==0;if(mit){const q=figs[G.star].root.position;tx=q.x+17;tz=q.z-15}const dx=tx-ref.at[0],dz=tz-ref.at[1],d=hypot(dx,dz),mv=run||cd?min(d,(cd||mit?150:75)*dt*min(1,d/16)):0;if(o.cut&&d>90){ref.at=[tx,tz]}else if(d>2){ref.at[0]+=dx/d*mv;ref.at[1]+=dz/d*mv}ref.v+=(mv/dt/10-ref.v)*min(1,dt*9);
+  if(einl){const w=max(0,o.ein-1.5)*34+49,z=-139+min(w,E1);ref.at=[0,z];ref.v=0;if(o.ein<.05)ref.yaw=0;ref.pose({x:0,z,v:w<E1?3.2:0,yaw:0,t,look:0,stolz:1},dt);card.visible=false;blob(0,z,13)}else {const cd=on=='card'&&G.foul,p=cd&&G.pl[G.foul.p];let tx=clamp(bx-30,-230,230),tz=clamp(bz*.6-46,-100,70);if(cd&&!p.out){if(S.cp!=G.foul.p){S.cp=G.foul.p;S.cx=p.x-MX;S.cz=p.y-MZ}tx=S.cx-15;tz=S.cz-5}else S.cp=-1;const mit=on=='goal'&&G.star>=0&&(G.sd+G.score[0]*5+G.score[1]*7)%3==0;if(mit){const q=figs[G.star].root.position;tx=q.x+17;tz=q.z-15}if(!cd&&!mit)for(const f of figs){const q=f.root.position,e=hypot(ref.at[0]-q.x,ref.at[1]-q.z);if(e<17&&e>.1){const k=(17-e)/e*1.6;tx+=(ref.at[0]-q.x)*k;tz+=(ref.at[1]-q.z)*k}}
+   const dx=tx-ref.at[0],dz=tz-ref.at[1],d=hypot(dx,dz),mv=run||cd?min(d,(cd||mit?150:75)*dt*min(1,d/16)):0;if(o.cut&&d>90){ref.at=[tx,tz]}else if(d>2){ref.at[0]+=dx/d*mv;ref.at[1]+=dz/d*mv}ref.v+=(mv/dt/10-ref.v)*min(1,dt*9);
    const show=cd&&G.foul.card&&d<9;S.zeigt=!!show;ref.pose({x:ref.at[0],z:ref.at[1],v:ref.v,t,yaw:ref.v>1?atan2(dx,dz):cd?atan2(S.cx-ref.at[0],S.cz-ref.at[1]):atan2(bx-ref.at[0],bz-ref.at[1]),show,whistle:cd&&!show&&d<30,look:0,joy:mit&&d<9&&G.timer>42&&G.timer<120?4:null},dt);card.visible=!!show;if(show)card.material.color.set(G.foul.card>1?'#e2281e':'#ffd93a');blob(ref.at[0],ref.at[1],13)}
   // Ball
   if(b.hand&&b.owner>=0){const f=figs[b.owner],p=G.pl[b.owner];if(f.tw>.22){f.root.updateMatrixWorld(true);f.hand(true,v3);f.hand(false,v4);v3.add(v4).multiplyScalar(.5);v3.y+=.5;ball.position.lerp(v3,o.cut?1:min(1,dt*26))}else ball.position.set(p.x-MX,R,p.y-MZ+(p.y<MZ?1.5:-1.5))}
-  else if(b.owner>=0&&!(b.owner%M)&&!b.fuss&&on!='goal'){const f=figs[b.owner];f.root.updateMatrixWorld(true);if(!f.dv&&G.charge[b.owner/M|0]>8){f.hand(false,v3);v3.y+=1.6}else if(!f.dv&&(G.sd+G.st[4]*3+G.st[5]*5+G.st[2]+G.st[3])%4==1&&on=='play'){f.hand(false,v3);v3.y+=2.6;ball.rotateY(dt*14)}else{f.hand(true,v3);f.hand(false,v4);v3.add(v4).multiplyScalar(.5);v3.x+=sin(f.yaw)*1.4;v3.z+=cos(f.yaw)*1.4}ball.position.lerp(v3,o.cut?1:min(1,dt*22))}else ball.position.set(bx,by+R,bz);
+  else if(b.owner>=0&&!(b.owner%M)&&!b.fuss&&on!='goal'){const f=figs[b.owner];f.root.updateMatrixWorld(true);if(!f.dv&&G.charge[b.owner/M|0]>8){f.hand(false,v3);v3.y+=1.6}else if(!f.dv&&(G.sd+G.st[4]*3+G.st[5]*5+G.st[2]+G.st[3])%4==1&&on=='play'){f.hand(false,v3);v3.y+=2.6;ball.rotateY(dt*14)}else{f.hand(true,v3);f.hand(false,v4);v3.add(v4).multiplyScalar(.5);v3.x+=sin(f.yaw)*1.4;v3.z+=cos(f.yaw)*1.4}ball.position.lerp(v3,o.cut?1:min(1,dt*22))}else{
+   // Ballführung: Der rechte Fuß tippt den Ball an, er rollt voraus und wird im Schritt wieder eingeholt; er folgt der Körperdrehung
+   const f=b.owner>=0&&figs[b.owner],p=f&&G.pl[b.owner],eng=f&&on=='play'&&!b.std&&!b.hand&&!(b.an>0)&&!(p.dr>0)&&!(p.tt>0&&p.tr==2)&&(f.ann==null)&&!(p.stun>0);S.fk=(S.fk||0)+((eng?1:0)-(S.fk||0))*min(1,dt*9);if(!f)S.fk=0;
+   if(S.fk>.01){const q=f.root.position,v=hypot(p.vx,p.vy)*6*pace,A=clamp(v/5.6,0,1),u=((f.ph-4.4)/(2*PI)%1+1)%1,r=6.2+A*1.3+(1.2+3.2*p.sprint)*A*4*u*(1-u),k=S.fk;bx+=(q.x+sin(f.yaw)*r-cos(f.yaw)*1.1-bx)*k;bz+=(q.z+cos(f.yaw)*r+sin(f.yaw)*1.1-bz)*k}
+   if(b.owner<0&&S.wb){const g=S.wb;g[2]-=dt*7;if(g[2]>0){bx+=g[0]*g[2];bz+=g[1]*g[2]}else S.wb=null}else if(f)S.wb=[bx-(lp(b,'x','ox')-MX),bz-(lp(b,'y','oy')-MZ),1];
+   ball.position.set(bx,by+R,bz)}
   dv.set(ball.position.x-S.bx,0,ball.position.z-S.bz);const dl=dv.length();if(dl>.01&&dl<40){dv.set(dv.z,0,-dv.x).normalize();ball.quaternion.premultiply(qx.setFromAxisAngle(dv,dl/R*.7))}S.bx=ball.position.x;S.bz=ball.position.z;blob(S.bx,S.bz,6.5,ball.position.y);blobs.count=bi;blobs.instanceMatrix.needsUpdate=true;
   if(dl>40||o.cut)hist.length=0;hist.unshift(ball.position.clone());if(hist.length>TN)hist.pop();{const str=b.owner<0?clamp((sp-3)/2.4,0,1)*.5:0;S.tr=(S.tr||0)+(str-(S.tr||0))*min(1,dt*8);trail.visible=S.tr>.02&&hist.length>3;if(trail.visible){for(let i=0;i<TN;i++){const h=hist[min(i,hist.length-1)],n=hist[min(i+1,hist.length-1)];v3.subVectors(h,n);v4.subVectors(cam.position,h);v3.cross(v4);const l=v3.length()||1,w=R*.85*(1-i/TN);v3.multiplyScalar(w/l);tp.set([h.x+v3.x,h.y+v3.y,h.z+v3.z,h.x-v3.x,h.y-v3.y,h.z-v3.z],i*6);ta[i*2]=ta[i*2+1]=S.tr*(1-i/TN)**1.5}tg.attributes.position.needsUpdate=tg.attributes.a.needsUpdate=true}}
   // Markierungen

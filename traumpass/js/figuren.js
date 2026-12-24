@@ -103,20 +103,37 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
  arm(l,fwd,out,elb,twist=0){const i=(l?5:11)*3,t=this.tar;t[i]=-fwd;t[i+1]=twist;t[i+2]=l?out-.7:.7-out;t[i+3]=elb}
  set(i,x,y=0,z=0){const t=this.tar;t[i*3]=x;t[i*3+1]=y;t[i*3+2]=z}
  /* s: Zustand der Figur in diesem Bild; dt in Sekunden */
- pose(s,dt){const t=this.tar,X=this.X;t.fill(0);X.fill(0); // X: Hüfthöhe, Neigung vor, Neigung seitlich, Sprunghöhe (m)
+ pose(s,dt){
+  // Drehung mit Trägheit: erst Blick und Schultern, dann der Körper
+  let dreh=s.yaw-this.yaw;dreh=atan2(sin(dreh),cos(dreh));
+  const t=this.tar,X=this.X;t.fill(0);X.fill(0); // X: Hüfthöhe, Neigung vor, Neigung seitlich, Sprunghöhe (m)
   const v=s.v,A=clamp(v/5.6,0,1),W=s.t+this.seed*1.7;let rate=16,hard=false;
-  this.ph+=dt*2*PI*v/(1.25+.27*v);const f=this.ph,sf=sin(f),cf=cos(f);
+  const vor=s.vor??1,quer=s.quer||0,dw=v<1.2?min(1,abs(this.w||0)/3):0;this.ph+=dt*2*PI*(v/(1.25+.27*v)*(vor<-.3?-1:1)+dw*1.5);const f=this.ph,sf=sin(f),cf=cos(f);
   // Schräglage in der Kurve, Vorlage beim Antritt, Rücklage beim Bremsen
   const acc=clamp((v-(this.v0??v))/dt,-22,22);this.v0=v;this.ac=(this.ac||0)+(acc-(this.ac||0))*min(1,dt*7);this.lean=(this.lean||0)+(clamp((this.yr||0)*v*.022,-.42,.42)-(this.lean||0))*min(1,dt*8);
   // Laufen und Stehen
-  const L=(l,k,c)=>this.leg(l,k*(.2+.62*A)*min(1,A*4)+.16*A,.12+A*.12+1.75*A*max(0,c)+.25*A*max(0,-k),.05,-.1*A+.35*A*max(0,-k));L(true,sf,cos(f+.25));L(false,-sf,-cos(f+.25));
+  const L=(l,k,c)=>this.leg(l,k*(.2+.62*A)*min(1,A*4)*abs(vor)+.16*A,.12+A*.12+(1.75-.9*abs(quer))*A*max(0,c)+.25*A*max(0,-k)+dw*.55*max(0,c)*(1-A),.05+.05*abs(quer)+(l?1:-1)*quer*k*.42*min(1,A*2.2),-.1*A+.35*A*max(0,-k));L(true,sf,cos(f+.25));L(false,-sf,-cos(f+.25));
   const aw=min(1,A*3);this.arm(true,-sf*(.25+.75*A)*aw,.16+.12*A,.25+1.3*A);this.arm(false,sf*(.25+.75*A)*aw,.16+.12*A,.25+1.3*A);
-  X[1]=.05+.2*A+this.ac*.018;X[2]=this.lean;X[0]=-.02-.035*A+abs(cf)*.075*A;this.set(0,0,.16*sf*A,0);this.set(1,.04,-.14*sf*A,0);this.set(2,.04+sin(W*1.7)*.02,-.2*sf*A,0);this.set(4,-.1*A+.02,0,0);
+  X[1]=.05+.2*A*vor+this.ac*.018;X[2]=this.lean;X[0]=-.02-.035*A+abs(cf)*.075*A;this.set(0,0,.16*sf*A,0);this.set(1,.04,-.14*sf*A,0);this.set(2,.04+sin(W*1.7)*.02,-.2*sf*A,0);this.set(4,-.1*A+.02,0,0);
   if(v<.5){const b=sin(W*2.2);this.leg(true,.12,.22+.03*b,.12);this.leg(false,.06,.18+.03*b,.12);X[0]=-.025;if(s.wait&&this.seed%3==0){this.arm(true,-.35,.75,1.75,.9);this.arm(false,-.35,.75,1.75,-.9)}}
+  // Seitwärts und rückwärts: tiefer Schwerpunkt, Arme offen
+  if(vor<.8&&v>.4){const k=min(1,(1-vor)*1.2);X[0]-=.06*k;X[1]+=.10*k;this.arm(true,.25-sf*.2,.55*k+.15,.75);this.arm(false,.25+sf*.2,.55*k+.15,.75)}
+  // Richtungswechsel: Blick und Schultern voraus, bei scharfer Wende tief in die Knie und mit dem äußeren Bein abstützen
+  {const a=clamp(dreh,-1.3,1.3);this.set(4,t[12],a*.55,0);this.set(2,t[6],t[7]+a*.32,0);const h=clamp((abs(dreh)-.7)/1.1,0,1)*min(1,v/2.2);if(h>.02&&!s.stun){const l=dreh<0;X[0]-=.11*h;X[2]-=Math.sign(dreh)*.17*h;X[1]-=.08*h;const i=(l?8:14)*3;t[i+2]+=(l?1:-1)*.34*h;t[i+3]+=.25*h;this.arm(l,-.1,.45+.65*h,.5);this.arm(!l,.2,.3+.3*h,.9)}}
   if(this.keeper&&!s.hold&&!s.stolz&&v<3){const b=abs(sin(W*3.4));this.leg(true,.5,.85,.24);this.leg(false,.5,.85,.24);X[0]=-.10+.02*b;X[1]=.3;this.arm(true,.55,.5,.75);this.arm(false,.55,.5,.75);this.set(4,-.25)}
   if(s.hold){this.arm(true,.75,.1,1.35,-.35);this.arm(false,.75,.1,1.35,.35)}
   if(s.charge>0){const c=s.charge;this.leg(false,-.35-.75*c,.7+.8*c,.12);this.arm(true,.5*c,.6+.8*c,.3);this.arm(false,-.6*c,.4,.4);this.set(2,.05,.35*c,0);X[1]+=.08}
-  if(this.kick>0){this.kick-=dt*2.9;const u=1-max(0,this.kick),k=sin(min(1,u*1.25)*PI);rate=30;this.leg(false,1.35*k+.1,.15*(1-k)+.12,-.06,-.35*k);this.leg(true,-.18*k,.3,.05);this.arm(true,.7*k,.55+.65*k,.35);this.arm(false,-.7*k,.45,.5);this.set(2,.12*k,-.45*k,0);X[1]=.02-.10*k;X[3]=.03*k}
+  if(this.kick>0){this.kick-=dt*2.9;const u=1-max(0,this.kick),k=sin(min(1,u*1.25)*PI)*(.5+.55*(this.kraft??1));rate=30;this.leg(false,1.35*k+.1,.15*(1-k)+.12,-.06,-.35*k);this.leg(true,-.18*k,.3,.05);this.arm(true,.7*k,.55+.65*k,.35);this.arm(false,-.7*k,.45,.5);this.set(2,.12*k,-.45*k,0);X[1]=.02-.10*k;X[3]=.03*k}
+  // Ballannahme: 0 Innenseite, 1 Oberschenkel, 2 Brust; nimm = der Ball kommt, ann = er ist da und wird gedämpft
+  if(s.nimm>0||s.ann!=null){const h=s.ann!=null?1-ease(s.ann):ease(s.nimm),z=s.ann!=null?s.ann:0,a=s.nart;rate=26;this.set(4,.22*h);
+   if(a==2){X[1]-=(.34-.30*z)*h;X[0]-=.07*h;this.arm(true,-.35*h,.95*h+.2,.7);this.arm(false,-.35*h,.95*h+.2,.7);this.set(2,(-.22+.42*z)*h);this.leg(true,.3*h,.45*h+.12,.12);this.leg(false,-.1*h,.35*h+.12,.12);this.set(4,.35*h)}
+   else if(a==1){this.leg(false,(1.15-.75*z)*h,1.25*h+.12,.08);this.arm(true,.35*h,.85*h,.5);this.arm(false,-.3*h,.75*h,.5);X[1]-=.05*h}
+   else{this.leg(false,(.52-.75*z)*h,.32*h+.12,.20*h,-.12*h);t[43]=-.75*h;this.leg(true,.12,.34*h+.12,.06);X[0]-=.05*h;this.arm(true,.3*h,.7*h+.15,.5);this.arm(false,-.25*h,.6*h+.15,.5)}}
+  // Mauer: Beine geschlossen, Hände schützend vor dem Körper; hoch = Sprung beim Schuss
+  if(s.mauer&&!(s.stun>0)){rate=14;X[0]=-.03;X[1]=.07;this.leg(true,.05,.14,.02);this.leg(false,.05,.14,.02);this.arm(true,.42,-.10,.62,-.55);this.arm(false,.42,-.10,.62,.55);this.set(2,.06);this.set(4,-.02,s.look||0,0)}
+  if(this.hoch!=null){this.hoch+=dt*1.9;const u=clamp(this.hoch,0,1),h=sin(PI*u);if(u>=1)this.hoch=null;if(h>.01){rate=28;X[3]=.42*h;this.leg(true,-.05,.14+.45*h,.02);this.leg(false,-.12,.14+.60*h,.02);this.set(4,-.12*h)}}
+  // Hüpfer über die Grätsche
+  if(this.hop!=null){this.hop+=dt*2.6;const u=min(1,this.hop),h=sin(PI*u);if(u>=1)this.hop=this.hop>1.8?null:this.hop;if(h>.01){rate=24;X[3]=.34*h;this.leg(true,.95*h,1.35*h,.10);this.leg(false,.35*h,1.55*h,.10);this.arm(true,.3,1.15*h+.15,.5);this.arm(false,.3,1.15*h+.15,.5)}}
   // Super-Dribbling: Übersteiger links und rechts, der Oberkörper täuscht mit
   if(s.dr>0&&!(s.stun>0)){const w=sin(W*15),k=cos(W*15);rate=30;this.leg(true,.25+.45*max(0,w),.35+.7*max(0,w),.05+.38*k*(w>0?1:.3));this.leg(false,.25+.45*max(0,-w),.35+.7*max(0,-w),.05-.38*k*(w<0?1:.3));this.arm(true,.1+.5*w,1.05,.5);this.arm(false,.1-.5*w,1.05,.5);this.set(0,0,.4*w,.10*k);this.set(2,.12,-.55*w,.16*k);X[0]=-.10;X[2]+=.16*k}
   // Hackentrick: Ball mit der Ferse hochlupfen, Körper weit nach vorn; Hackenpass: nur die Ferse schlägt aus
@@ -137,7 +154,10 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
   if(s.slide>0){rate=22;X[0]=-.66;X[1]=-1.02;this.leg(false,.52,.05,-.02,.2);this.leg(true,.75,1.75,.25);this.arm(true,-.9,.5,.3);this.arm(false,.4,1.1,.4);this.set(2,.3);this.set(4,.45)}
   else if(s.stun>0&&s.ak==4){/* schwindlig: torkelt mit überkreuzten Beinen */const w=sin(W*7);rate=12;this.leg(true,.35*w,.5+.25*w,-.10+.25*max(0,w));this.leg(false,-.35*w,.5-.25*w,-.10+.25*max(0,-w));this.arm(true,.35*w,1.25+.35*w,.5);this.arm(false,-.35*w,1.25-.35*w,.5);X[0]=-.10;X[1]=.16*cos(W*5);X[2]=.30*w;this.set(2,0,.2*w,-.22*w);this.set(4,.2*sin(W*6),0,.35*cos(W*6))}
   else if(s.stun>0&&s.ak==3){/* auf dem Hosenboden, Kopf kreist */rate=15;X[0]=-.74;X[1]=-.22;this.leg(true,1.42,.25,.34,-.2);this.leg(false,1.42,.35,.34,-.2);this.arm(true,-.55,.5,.15);this.arm(false,-.55,.5,.15);this.set(2,.1);this.set(4,.22*sin(W*7),.3*cos(W*7),.25*cos(W*7))}
-  else if(s.stun>0){if(s.stun>14||s.hurt){rate=12;X[0]=-.80;X[1]=1.42;this.arm(true,1.9,.6,1.2);this.arm(false,1.6,.4,1.2);this.leg(true,.15,.3,.1);this.leg(false,.1,.2,.1);this.set(4,-.3);if(s.hurt){X[1]=-1.45;X[2]=sin(W*2.6)*.75;this.leg(false,1.45,1.9,.1);this.leg(true,.3+.3*sin(W*5),.9,.1);this.arm(true,1.35,.05,.6,-.4);this.arm(false,1.35,.05,.7,.4);this.set(2,.45);this.set(4,.4)}}else{X[0]=-.38;X[1]=.6;this.leg(true,1.2,1.7,.1);this.leg(false,.1,1.6,.1);this.arm(false,.9,.2,.2)}}
+  else if(s.stun>0){if(s.stun>14||s.hurt){rate=12;X[0]=-.80;X[1]=1.42;this.arm(true,1.9,.6,1.2);this.arm(false,1.6,.4,1.2);this.leg(true,.15,.3,.1);this.leg(false,.1,.2,.1);this.set(4,-.3);if(s.hurt){X[1]=-1.45;X[2]=sin(W*2.6)*.75;this.leg(false,1.45,1.9,.1);this.leg(true,.3+.3*sin(W*5),.9,.1);this.arm(true,1.35,.05,.6,-.4);this.arm(false,1.35,.05,.7,.4);this.set(2,.45);this.set(4,.4)}}else if(s.s0>14){/* hochstemmen: erst auf ein Knie */X[0]=-.38;X[1]=.6;this.leg(true,1.2,1.7,.1);this.leg(false,.1,1.6,.1);this.arm(false,.9,.2,.2);this.arm(true,.7,.15,.5)}
+   else{/* straucheln: schnelle kurze Schritte, Oberkörper kippt vor, die Arme rudern und fangen ihn ab */const u=clamp(1-s.stun/(s.s0||14),0,1),h=sin(PI*min(1,u*.85+.12)),w=W*19;rate=24;X[1]=.72*h;X[0]=-.17*h;X[2]=.14*sin(w*.5)*h;this.leg(true,.55*sin(w)+.45*h,.55+.7*max(0,cos(w)),.12);this.leg(false,-.55*sin(w)+.45*h,.55+.7*max(0,-cos(w)),.12);this.arm(true,.9*h+.9*sin(w*.8),1.15,.35);this.arm(false,.9*h-.9*sin(w*.8),1.15,.35);this.set(2,.12*h);this.set(4,-.35*h)}}
+  // Aufstehen nach Sturz oder Grätsche: Hand am Boden, ein Knie, dann hoch in den Lauf
+  if(this.auf>0&&!(s.stun>0)&&!(s.slide>0)){this.auf-=dt*2.4;const h=ease(clamp(this.auf*1.15,0,1));rate=18;X[0]-=.44*h;X[1]+=.62*h;const e=(l,a,b,c)=>{const i=(l?8:14)*3;t[i]=t[i]*(1-h)-a*h;t[i+3]=t[i+3]*(1-h)+b*h;t[i+6]=t[i+6]*(1-h)+c*h};e(true,1.25,1.65,0);e(false,.05,1.45,.3);if(h>.35)this.arm(false,.95,.2,.15);this.set(4,-.3*h)}
   if(s.air>0){if(s.ak>1){const u=clamp(1.12-s.air/30*.92,0,1);hard=true;rate=34;X[3]=sin(min(1,u*1.05)*PI)*.75;X[1]=-(ease(u))*2*PI;const k=sin(clamp(u*2.1,0,1)*PI);this.leg(false,1.75*k+.2,.1+.9*(1-k),0,-.3);this.leg(true,.55-.5*k,1.1,.1);this.arm(true,-.4,1.25,.3);this.arm(false,-.4,1.25,.3);this.set(4,.35)}
    else{const u=1-s.air/20;rate=26;X[3]=sin(u*PI)*.62;const k=ease(clamp(u*2.6,0,1));this.set(1,-.28+.5*k);this.set(2,-.35+.75*k);this.set(4,-.35+.75*k);this.leg(true,-.3,1.1,.06);this.leg(false,-.15,.7,.06);this.arm(true,.2-.7*k,1.0,1.1);this.arm(false,.2-.7*k,1.0,1.1)}}
   if(s.wirft){const c=s.wirft;rate=16;this.arm(false,2.5+.5*c,.45,.55,.1);this.arm(true,1.25,.2,.25);this.leg(true,.35+.25*c,.35,.06);this.leg(false,-.25-.2*c,.3,.06);X[1]=-.08-.14*c;this.set(2,-.05-.1*c,-.35*c,0)}
@@ -186,9 +206,9 @@ vI=mi0.w;{vec4 a=mie*mik;transformed+=mi0.xyz*a.x+mi1.xyz*a.y+mi2.xyz*a.z+mi3.xy
   const k=1-Math.exp(-dt*rate),c=this.cur,x=this.x;for(let i=0;i<51;i++)c[i]+=(t[i]-c[i])*k;for(let i=0;i<4;i++)x[i]+=(X[i]-x[i])*(fest?1:k);if(hard){x[1]=X[1];this.flip=1}else if(this.flip){x[1]+=2*PI;if(x[1]>PI)x[1]-=2*PI;this.flip=0}
   for(let i=0;i<17;i++)if(i!=6&&i!=12)this.bones[i].rotation.set(c[i*3],c[i*3+1],c[i*3+2]);this.bones[6].quaternion.setFromAxisAngle(AXL,c[18]);this.bones[12].quaternion.setFromAxisAngle(AXR,c[36]);
   this.tilt.position.y=.95+x[0]+x[3];this.tilt.rotation.set(x[1],0,x[2]);
-  const frei=s.slide>0||s.stun>0||s.air>0||s.dive||x[3]>.05||s.joy==3||s.sitz;this.fk=this.fk||0;let ziel=0;if(!frei){this.tilt.updateMatrix();const m=this.sole(8),n=this.sole(14);ziel=clamp(.05*A*abs(cf)-min(m,n),-.16,.16)}this.fk+=(ziel-this.fk)*min(1,dt*(frei?14:26));this.tilt.position.y+=this.fk;
+  const frei=this.auf>.35||this.hop<1||s.slide>0||s.stun>0||s.air>0||s.dive||x[3]>.05||s.joy==3||s.sitz;this.fk=this.fk||0;let ziel=0;if(!frei){this.tilt.updateMatrix();const m=this.sole(8),n=this.sole(14);ziel=clamp(.05*A*abs(cf)-min(m,n),-.16,.16)}this.fk+=(ziel-this.fk)*min(1,dt*(frei?14:26));this.tilt.position.y+=this.fk;
   this.u.go.value+=(min(1,v/6+(s.dive||s.air>0?.6:0))-this.u.go.value)*min(1,dt*6);this.u.ti.value=(W%200);
-  let dy=s.yaw-this.yaw;dy=atan2(sin(dy),cos(dy));const st=dy*(1-Math.exp(-dt*(s.turn||11)));this.yaw+=st;this.yr=(this.yr||0)*.8+clamp(st/dt,-9,9)*.2;this.root.rotation.y=this.yaw;this.root.position.set(s.x,s.hoch||0,s.z)}
+  {const k=s.turn?34:15+v*.6;let n=max(1,Math.ceil(dt/.012)),h=dt/n,y0=this.yaw;this.w=this.w||0;for(let i=0;i<n;i++){let d=s.yaw-this.yaw;d=atan2(sin(d),cos(d));this.w+=(d*k*k-2*k*this.w)*h;this.yaw+=this.w*h}this.yaw=atan2(sin(this.yaw),cos(this.yaw));var st=atan2(sin(this.yaw-y0),cos(this.yaw-y0))}this.yr=(this.yr||0)*.8+clamp(st/dt,-9,9)*.2;this.root.rotation.y=this.yaw;this.root.position.set(s.x,s.hoch||0,s.z)}
  // tiefster Punkt des Schuhs (Meter über dem Boden), nur aus Hüfte, Oberschenkel, Wade, Fuß gerechnet
  sole(i){const b=this.bones,q=b[0],t=this.tilt;let lo=9;for(const p of SO){v1.copy(p).applyQuaternion(b[i+2].quaternion).add(b[i+2].position).applyQuaternion(b[i+1].quaternion).add(b[i+1].position).applyQuaternion(b[i].quaternion).add(b[i].position).applyQuaternion(q.quaternion).add(q.position);v1.y-=.95;v1.applyQuaternion(t.quaternion);lo=min(lo,v1.y+t.position.y)}return lo}
  hand(l,v){return this.bones[l?7:13].getWorldPosition(v)}
