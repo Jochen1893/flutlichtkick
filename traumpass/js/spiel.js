@@ -49,7 +49,7 @@ function audio(){try{if(navigator.audioSession)navigator.audioSession.type='play
   if(ac.state!='running'){tries++;ac.resume()?.catch?.(()=>{})}else tries=0}catch{ac=null;master=fans=undefined}
  fetchClips();if(opt.fans)bedLoad()}
 for(const e of['pointerup','touchend','click','keydown'])document.addEventListener(e,()=>{if(!ac||ac.state!='running'||stale||phone&&opt.sound&&quiet?.paused)audio()},true);
-const away=()=>{if(phone)stale=true;quiet?.pause();bed?.pause()};document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});addEventListener('pagehide',away);
+const away=()=>{if(phone)stale=true;quiet?.pause();bed?.pause();tuneOff()};document.addEventListener('visibilitychange',()=>{if(document.hidden)away()});addEventListener('pagehide',away);
 function soundTest(){opt.sound=true;save();marks();audio();const go=()=>{[523,659,784].forEach((f,i)=>tone(f,.5,{at:.05+i*.2,v:.35,free:1}));note(ac?.state=='running'?'Der Ton läuft. Hörst Du nichts? Dann bitte Lautstärke und Stummschalter prüfen.':'Der Ton ist noch gesperrt. Bitte noch einmal tippen.')};ac?.state=='running'?go():setTimeout(go,350)}
 const mute=o=>!ac||!opt.sound||G?.mode=='demo'&&!o?.free;
 function puff(d,f,v,o={}){if(mute(o))return;const t=ac.currentTime+(o.at||0),s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;q.type=o.type||'lowpass';q.frequency.value=f;q.Q.value=o.q||.7;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(q).connect(g).connect(o.out||master);s.start(t,rnd()*.8);s.stop(t+d)}
@@ -83,8 +83,11 @@ SND.schuh=()=>{tone(420,.4,{to:1250,v:.13});tone(1250,.45,{to:380,at:.4,v:.1});p
 let rep=null,heard=[];for(const k in SND){const f=SND[k];SND[k]=a=>{if(!rep&&k!='chant')heard.push([k,a]);f(a)}}
 // jedes Geräusch wird gezählt, damit das zweite Gerät es auch abspielt
 const sfx={};for(const k in SND)sfx[k]=a=>{SND[k](a);evs=[...evs.slice(-4),[++evn,k,+(a||0).toFixed?.(1)||0]]};
-// Menümusik: eigene Komposition, siehe werkzeug/musik.py. Läuft im Menü und beim Einlaufen und klingt zum Anstoß aus
-function music(){if(!ac)return;const ein=!menuOpen&&!!G&&G.mode!='demo'&&G.phase=='restart'&&G.half==1&&!G.time&&G.timer>70,want=(menuOpen||ein)&&opt.sound&&!rep;if(want&&!tune)tune=play('musik',0,master,0,true);if(tune){tune.g.gain.setTargetAtTime(want?.5:0,ac.currentTime,want?.3:opt.sound?.5:.1)}}
+// Musik: eigene Komposition, siehe werkzeug/musik.py. Nur beim Einlaufen, sie klingt zum Anstoß aus und wird dann ganz beendet.
+// Im Menü, in der Pause und bei verdecktem Fenster ist es still (Wunsch aus dem Test)
+function tuneOff(t=0){const q=tune;if(!q)return;tune=null;try{q.g.gain.setTargetAtTime(0,ac.currentTime,t/4||.01);q.stop(ac.currentTime+t+.05)}catch{}}
+function music(){if(!ac)return;const want=!menuOpen&&!!G&&G.mode!='demo'&&G.phase=='restart'&&G.half==1&&!G.time&&G.timer>70&&opt.sound&&!rep&&!document.hidden;
+ if(want&&!tune){tune=play('musik',.0001,master);tune?.g.gain.setTargetAtTime(.5,ac.currentTime,.3)}else if(!want&&tune)tuneOff(menuOpen||!opt.sound?.2:1.6)}
 
 /* ---------- Kommentator ---------- */
 const cap=s=>s[0].toUpperCase()+s.slice(1);
