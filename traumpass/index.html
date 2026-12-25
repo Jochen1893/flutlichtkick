@@ -35,7 +35,7 @@ h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:70
 #pause::before{content:"";display:block;width:28px;height:28px;margin:auto;border-radius:50%;background:linear-gradient(90deg,#0000 9px,#fff 9px 12px,#0000 12px 16px,#fff 16px 19px,#0000 19px) center/28px 11px no-repeat,#141c2e80}
 #msg{position:absolute;top:calc(var(--o) + 38px);left:16px;right:16px;text-align:center;font:700 clamp(20px,2.7vw,36px)/1.05 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;text-shadow:0 1px 0 #141c2e,0 2px 12px #141c2ecc;pointer-events:none;text-wrap:balance}
 #radar{position:absolute;left:50%;bottom:var(--u);width:132px;height:63px;margin-left:-66px;border-radius:6px;opacity:.55;pointer-events:none}
-body:not(.play) .board,body:not(.play) #pause,body:not(.play) #radar,body.reel #radar,body.reel #pause,body.reel .board{display:none}
+body:not(.play) .board,body:not(.play) #pause,body:not(.play) #radar,body.reel #radar,body.reel #pause,body.reel .board,body:not(.play) .lauter,body:not(.play) .laut,body.reel .lauter,body.reel .laut,body.ueben .lauter,body.ueben .laut{display:none}
 /* Bauchbinde und Statistik */
 #low{position:absolute;left:var(--l);bottom:calc(var(--u) + 8px);display:flex;align-items:stretch;border-radius:8px;overflow:hidden;background:#fff;opacity:0;transform:translateY(18px);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 #low.da{opacity:1;transform:none}
@@ -80,6 +80,19 @@ body.tafel .board,body.tafel #pause,body.touch.play.tafel:not(.reel) #pad{displa
 #cuprow{display:grid}
 #elfer{position:absolute;left:50%;top:var(--o);transform:translateX(-50%);display:grid;gap:4px;padding:6px 12px;border-radius:12px;background:#141c2e99;color:#fff;font:600 17px/1 "Barlow Condensed","Arial Narrow",sans-serif;pointer-events:none}#elfer[hidden]{display:none}body.schuss #msg{top:calc(var(--o) + 62px)}
 #elfer div{display:flex;align-items:center;gap:6px}#elfer span{width:38px}#elfer b{margin-left:4px}#elfer i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff88}#elfer i.ja{background:#5fe08a;box-shadow:none}#elfer i.nein{border-radius:0;box-shadow:none;background:linear-gradient(45deg,#0000 42%,#ff7a63 42% 58%,#0000 58%),linear-gradient(-45deg,#0000 42%,#ff7a63 42% 58%,#0000 58%)}
+/* Üben */
+#ueb{position:absolute;z-index:3;left:var(--l);top:var(--o);width:min(400px,calc(100% - var(--l) - 60px));padding:8px 10px 10px;border-radius:14px;background:#141c2ea6;color:#fff;font-size:15px;line-height:1.35;pointer-events:none}
+#ueb button{pointer-events:auto;background:#ffffff26;color:#fff;font-size:15px;min-height:36px;padding:4px 12px}#ueb button:hover{background:#ffffff40}
+#ueb header{display:flex;align-items:center;gap:8px}#ueb h2{font-size:24px;flex:1}#ueb header button{min-width:44px;min-height:44px;margin:-4px 0;background:none;font-size:26px;padding:0}
+#un{display:flex;gap:5px}#un i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff99}#un i.ja{background:#5fe08a;box-shadow:none}
+#ux{margin:2px 0 8px}
+.uz{display:flex;align-items:center;gap:10px;margin-bottom:8px}#us{display:flex;flex-wrap:wrap;gap:5px;flex:1}#us span{padding:4px 9px;border-radius:7px;background:#ffffff26;font-weight:600;white-space:nowrap}#us span.ja{background:#5fe08a;color:#0f2a1d}
+#uk{display:grid;grid-template-columns:repeat(3,17px) 26px;grid-template-rows:17px 17px;gap:3px;flex:none}#uk i{border-radius:4px;background:#ffffff2e}#uk i.an{background:#ffe14d}#uk i:nth-child(1){grid-area:1/2}#uk i:nth-child(2){grid-area:2/1}#uk i:nth-child(3){grid-area:2/2}#uk i:nth-child(4){grid-area:2/3}#uk i:nth-child(5){grid-area:1/4/3/5;border-radius:50%;width:26px;height:26px;align-self:center}
+.ut{display:flex;gap:6px}.ut button{white-space:nowrap}
+body.ueben .board,body.ueben #radar{display:none!important}
+#uebl{width:min(560px,calc(100vw - 24px))}#uebll{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin-bottom:16px}#uebll button{display:grid;text-align:left;gap:2px}#uebll span{font-size:14px;font-weight:400}
+@media(max-height:520px){#ueb{width:min(300px,38vw);font-size:13px;padding:5px 9px 8px}#ueb h2{font-size:20px}#ux{margin:0 0 5px}#us span{padding:2px 7px}.uz{margin-bottom:5px}#ueb button{font-size:13px;padding:4px 9px}}
+@media(max-width:700px) and (orientation:portrait){#ueb{font-size:14px;padding:6px 8px 8px}.ut button{font-size:14px!important;padding:4px 8px!important}body.ueben #msg{top:calc(var(--o) + 250px)}}
 /* Beste Szenen */
 #reel{position:absolute;inset:0;cursor:pointer}
 #cap{position:absolute;left:20px;bottom:22px;max-width:calc(100% - 200px);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;font:600 22px/1.15 "Barlow Condensed","Arial Narrow",sans-serif}
@@ -116,6 +129,7 @@ body.touch.play:not(.reel) #pad{display:block}
  <div class="board" role="group" aria-label="Spielstand"><div><i id="f0"></i><span id="n0"></span></div><span id="score">0 : 0</span><div><span id="n1"></span><i id="f1"></i></div><span id="clock"></span></div>
  <div id="elfer" hidden role="group" aria-label="Elfmeterschießen"></div>
  <button id="pause" aria-label="Pause"></button>
+ <section id="ueb" hidden aria-label="Übung"><header><button id="uz" aria-label="Vorige Übung">‹</button><h2 id="ut"></h2><div id="un" role="img"></div><button id="uw" aria-label="Nächste Übung">›</button></header><p id="ux"></p><div class="uz"><div id="us"></div><div id="uk" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div><div class="ut"><button id="uv">Vormachen</button><button id="ul">Alle Übungen</button><button id="ue">Beenden</button></div></section>
  <div id="reel" hidden><div id="cap"></div><button id="skip">Überspringen</button></div>
  <div id="low"><span id="lz"></span><div><span id="l1"></span><span id="l2"></span></div></div>
  <div id="stat" hidden><header><span id="stk"></span><span id="st0"></span><b id="sts"></b><span id="st1"></span></header><div class="in"></div></div>
@@ -128,7 +142,7 @@ body.touch.play:not(.reel) #pad{display:block}
   <div class="go"><button id="scenes" hidden>Beste Szenen</button><button id="again" hidden>Revanche</button><button id="leave" hidden>Verbindung beenden</button></div>
   <div id="cup" hidden><button id="cups"></button><div id="cupl"></div><button id="cupx">Zurück zum Hauptmenü</button><button id="cupneu">Turnier abbrechen</button></div>
   <div class="duel"><label><span id="ka"></span><select id="ta" aria-label="Erste Mannschaft"></select><small id="sa"></small></label><label><span id="kb"></span><select id="tb" aria-label="Zweite Mannschaft"></select><small id="sb"></small></label></div>
-  <div class="go" id="row1"><button id="join" hidden></button><button id="one">Gegen den Computer</button><div id="cuprow" class="pair"><button id="cupgo">Kurzes Turnier</button><button id="cupbig">Großes Turnier</button></div><div class="pair"><button id="two">Zu zweit hier</button><button id="net">Auf zwei Geräten</button></div></div>
+  <div class="go" id="row1"><button id="join" hidden></button><button id="one">Gegen den Computer</button><button id="uebgo">Tricks üben</button><div id="cuprow" class="pair"><button id="cupgo">Kurzes Turnier</button><button id="cupbig">Großes Turnier</button></div><div class="pair"><button id="two">Zu zweit hier</button><button id="net">Auf zwei Geräten</button></div></div>
   <div class="set">
    <span>Gegner</span><div class="seg" id="lv"><button data-v="0">Leicht</button><button data-v="1">Mittel</button><button data-v="2">Schwer</button></div>
    <span>Tempo</span><div class="seg" id="sp"><button data-v="0">Langsam</button><button data-v="1">Normal</button><button data-v="2">Schnell</button></div>
@@ -140,9 +154,11 @@ body.touch.play:not(.reel) #pad{display:block}
   </div>
   <div class="tools"><button id="how">So geht’s</button><button id="snd" aria-pressed="true">Ton an</button><button id="fan" aria-pressed="true">Fangesang an</button><button id="tst">Tontest</button><button id="voc" hidden>Sprecher an</button><button id="full">Vollbild</button></div>
  </section>
+ <dialog id="uebl" aria-labelledby="ublt"><h2 id="ublt">Was willst Du üben?</h2><div id="uebll"></div><button id="ublz">Schließen</button></dialog>
  <dialog id="help" aria-labelledby="ht"><h2 id="ht">So geht’s</h2><div class="help">
   <div><h3>Allein</h3><p>Laufen mit den <kbd>Pfeiltasten</kbd>, alles andere mit der <kbd>Leertaste</kbd>. <kbd>P</kbd> macht Pause.</p></div>
   <div><h3>Zu zweit an einer Tastatur</h3><p>Erste: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> und <kbd>Leertaste</kbd>. Zweite: <kbd>Pfeiltasten</kbd> und <kbd>Enter</kbd>.</p></div>
+  <div><h3>Üben</h3><p>„Tricks üben“ im Menü erklärt jeden Trick, macht ihn vor und lässt Dich ihn dreimal selbst versuchen. Sobald Du lenkst, übernimmst Du.</p></div>
   <div><h3>Mit Ball</h3><p>Tippen: Pass in Laufrichtung, vor dem Tor ein Schuss. Halten: fester Schuss, vom Flügel eine hohe Flanke, sonst ein langer Ball. Der Ring am Fuß zeigt die Kraft. Ist er rot, fliegt der Schuss leicht drüber.</p></div>
   <div><h3>Einwurf</h3><p>Lenken verschiebt den Zielkreis auf dem Rasen, drücken wirft genau dorthin. In der Nähe eines Mitspielers rastet der Kreis ein.</p></div>
   <div><h3>Abwurf und Abstoß</h3><p>Lenken verschiebt den Zielkreis über das Feld, tippen spielt genau dorthin. Halten schiebt den Kreis weiter nach vorn, loslassen spielt ab. Nah kommt der Ball flach, weit hoch.</p></div>
@@ -161,8 +177,9 @@ body.touch.play:not(.reel) #pad{display:block}
   <div><h3>Schießen vor dem Tor</h3><p><b>Direktabnahme:</b> drücken, während der Pass noch rollt. <b>Abstauber:</b> genauso, wenn der Ball vom Torwart oder Pfosten abprallt. <b>Lupfer:</b> kurz tippen, wenn der Torwart weit herausläuft.</p></div>
   <div><h3>Hohe Bälle</h3><p>Taste drücken, wenn der Ball in der Luft kommt. Hoch wird es ein Kopfball, im vollen Lauf ein Flugkopfball, hüfthoch ein Volley. Ein Fallrückzieher gelingt nur selten: nah am Tor, wenn Du dabei vom Tor weg lenkst.</p></div>
   <div><h3>Auf dem Handy</h3><p>Links lenken, rechts drücken. Am besten quer halten. Zu zweit hier hat jeder eine Bildschirmhälfte.</p><p id="fsh" hidden>Am iPhone gibt es die Vollbild-Taste nicht, weil Apple das dort nur für Videos erlaubt. Das Spiel nutzt trotzdem die ganze verfügbare Fläche.</p></div>
+  <div><h3>Lautstärke</h3><p>Die Lautsprecher-Taste oben rechts öffnet im laufenden Spiel einen Regler für alle Töne des Spiels. Redet Ihr auf zwei Geräten miteinander, gibt es daneben einen zweiten für die Stimme des Mitspielers. Das Spiel wird dann von selbst leiser.</p></div>
   <div><h3>Auf zwei Geräten</h3><p>Einer tippt „Auf zwei Geräten“ und schickt den Link dem anderen. Der öffnet ihn und tippt „Mitspielen“. Eine Anmeldung braucht Ihr nicht.</p></div>
-  <div><h3>Regeln</h3><p>Zwei Halbzeiten mit Seitenwechsel, Freistoß, Elfmeter, Gelb und Rot. Abseits gibt es nicht. Das Einlaufen vor dem Anpfiff überspringst Du mit der Taste. Nach jedem Tor kommt eine Zeitlupe, tippen überspringt sie. Nach dem Abpfiff laufen die besten Szenen.</p></div>
+  <div><h3>Regeln</h3><p>Zwei Halbzeiten mit Seitenwechsel. Ist die Zeit um, wird ein laufender Angriff noch zu Ende gespielt. Es gibt Freistoß, Elfmeter, Gelb und Rot. Abseits gibt es nicht. Das Einlaufen vor dem Anpfiff überspringst Du mit der Taste. Nach jedem Tor kommt eine Zeitlupe, tippen überspringt sie. Nach dem Abpfiff laufen die besten Szenen.</p></div>
  </div><button id="hx">Schließen</button></dialog>
 </div>
 <script>window.RAUM={name:"pass",...window.RAUM}</script><script src="../online/peerjs.min.js"></script><script src="../online/raum.js"></script>
