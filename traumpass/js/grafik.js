@@ -8,10 +8,10 @@ const {sin,cos,abs,PI,min,max,hypot,atan2,random:rnd}=Math,clamp=(v,a,b)=>v<a?a:
 // Aus dem Spielstand berechnet, damit beide Geräte dasselbe zeigen. Das erste Tor bekommt immer den Haufen
 export const jubelArt=G=>G.star<0?0:[1,0,1,2][(G.score[0]+G.score[1]+3)%4],JUBEL=G=>jubelArt(G)==1?310:230;
 export const P_COL=['#ffe14d','#46d9ff'];
-export async function createView(cv,low){
+export async function createView(cv,low,frauen=0){
  const ren=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});ren.toneMapping=T.ACESFilmicToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;
  const scene=new T.Scene,cam=new T.PerspectiveCamera(26,1.78,8,4000);let dpr=min(devicePixelRatio||1,low?1.6:2),W=0,H=0;
- const post=low?null:createPost(ren);const[body,klein]=await Promise.all([loadBody(low?'modell/figur-klein.json':'modell/figur.json'),low?null:loadBody('modell/figur-klein.json').catch(()=>null)]);body.schatten=klein;const sta=buildStadium(scene,ren,low);
+ const w=frauen?'-w':'';const post=low?null:createPost(ren);const[body,klein]=await Promise.all([loadBody(`modell/figur${w}${low?'-klein':''}.json`),low?null:loadBody(`modell/figur${w}-klein.json`).catch(()=>null)]);body.schatten=klein;const sta=buildStadium(scene,ren,low);
  const figs=[];for(let i=0;i<2*M;i++){const f=new Figur(body,{seed:i,keeper:i%M==0});scene.add(f.root);f.off=[0,0];figs.push(f)}
  const ref=new Figur(body,{seed:9,hair:0});scene.add(ref.root);ref.at=[-20,-30];ref.v=0;ref.dress({J:'#232a3a',A:'#ff8fb0',P:'#232a3a',C:'#232a3a',m:'seite',B:'#ffffff'},'');
  // Sanitäter und Trage, nur bei Verletzungen zu sehen

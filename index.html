@@ -85,6 +85,7 @@ body.ueben:not(.touch) #stage{width:min(100%,calc((100vh - 270px)*1.78))}body.ue
   <div class="row"><button id="resume" hidden>Weiterspielen</button><button id="scenes" hidden>Beste Szenen</button><button id="again" hidden>Revanche</button><button id="leave" hidden>Verbindung beenden</button></div>
   <div class="row"><select id="ta" aria-label="Erste Mannschaft"></select><select id="tb" aria-label="Zweite Mannschaft"></select></div>
   <div class="row" id="row1"><button id="join" hidden></button><button id="net">Auf zwei Geräten</button><button id="two">Zu zweit hier</button><button id="one">Gegen den Computer</button><button id="ueb">Üben</button></div>
+  <div class="row" id="fr"><span>Teams</span><button data-v="0">Männer</button><button data-v="1">Frauen</button></div>
   <div class="row" id="lv"><span>Gegner</span><button data-v="0">Leicht</button><button data-v="1">Mittel</button><button data-v="2">Schwer</button></div>
   <div class="row" id="sp"><span>Tempo</span><button data-v="0">Langsam</button><button data-v="1">Normal</button><button data-v="2">Schnell</button></div>
   <div class="row" id="ln"><span>Dauer</span><button data-v="60">2 × 1 Min.</button><button data-v="120">2 × 2 Min.</button><button data-v="180">2 × 3 Min.</button></div>
@@ -117,7 +118,7 @@ const TEAMS=[
 let NAMES=['',''];const TM=t=>TEAMS[G.tm[t]],art=t=>(TM(t).pl?'die ':'')+TM(t).n;
 const LEVEL=[{sp:.72,think:.012,err:34,head:.02,steal:.008,gk:.85},{sp:.8,think:.018,err:28,head:.05,steal:.014,gk:1},{sp:.92,think:.034,err:18,head:.1,steal:.03,gk:1.2}],ME={sp:.96,think:.04,err:16,steal:.035,gk:1.3};
 const HOME=[[-255,0],[-140,-58],[-140,58],[-25,-62],[-25,62],[60,0]];
-let opt={level:0,len:60,sound:true,voice:true,fans:true,a:0,b:1,speed:matchMedia('(pointer:coarse)').matches?0:1,laut:100,lautRede:50};
+let opt={level:0,len:60,sound:true,voice:true,fans:true,a:0,b:1,fr:0,speed:matchMedia('(pointer:coarse)').matches?0:1,laut:100,lautRede:50};
 const SPEED=[.72,1,1.2];
 try{Object.assign(opt,JSON.parse(localStorage.flutlichtkick||'{}'))}catch{}
 let G, paused=false, menuOpen=true;
@@ -129,6 +130,18 @@ const BODY=[
  ['....HHHH....','...HHHHHH...','...HHFFFF...','...HFFKFF...','....FFFF....','...JJJJJ....','..AAJJJJJ...','..FAAJJJF...','..FJAAJJF...','...JJAAJ....','...PPPPP....','...PPPPP....'],
  ['....HHHH....','...HHHHHH...','...HFFFFH...','...FKFFKF...','....FFFF....','..JJJJJJJJ..','.JAAJJJJJJJ.','.FJAAJJJJJF.','.FJJAAJJJJF.','...JJAAJJ...','...PPPPPP...','...PPPPPP...'],
  ['....HHHH....','...HHHHHH...','...HHHHHH...','...HHHHHH...','....FHHF....','..JJJJJJJJ..','.JJJJAAJJJJ.','.FJJJAAJJJF.','.FJJJAAJJJF.','...JJAAJJ...','...PPPPPP...','...PPPPPP...']];
+// Frauen: schmalere Schultern, Brust mit einem Schatten darunter, Taille und drei Frisuren (Zopf, lange Haare, Dutt). S Schatten des Trikots
+const RUMPF=[
+ ['....JJJJ....','...AAJJJJ...','..FAAJJJJ...','..FJAASSF...','....AAJJ....','...PPPPP....','...PPPPP....'],
+ ['...JJJJJJ...','..JAAJJJJJ..','..FJAAJJJF..','..FSSAASSF..','....JAAJ....','...PPPPPP...','...PPPPPP...'],
+ ['...JJJJJJ...','..JJJAAJJJ..','..FJJAAJJF..','..FJJAAJJF..','....JAAJ....','...PPPPPP...','...PPPPPP...']],
+KOPF=[
+ [['....HHHH....','.HHHHHHHH...','HHHHHFFFF...','HH.HFFKFF...','HH..FFFF....'],['....HHHH....','...HHHHHH...','...HFFFFH...','...FKFFKF...','....FFFF....'],['....HHHH....','...HHHHHH...','...HHHHHH...','...HHHHHH...','....HHHH....']],
+ [['....HHHH....','...HHHHHH...','..HHHFFFF...','..HHFFKFF...','..HHHFFF....'],['....HHHH....','...HHHHHH...','..HHFFFFHH..','..HFKFFKFH..','..HHFFFFHH..'],['....HHHH....','...HHHHHH...','..HHHHHHHH..','..HHHHHHHH..','..HHHHHHHH..']],
+ [['.HH.HHHH....','.HHHHHHHH...','...HHFFFF...','...HFFKFF...','....FFFF....'],['....HHHH....','...HHHHHH...','...HFFFFH...','...FKFFKF...','....FFFF....'],['....HHHH....','...HHHHHH...','...HHHHHH...','...HHHHHH...','....FHHF....']]];
+const haare=(q,v,z)=>v<2||z>1?q:q.map((w,j)=>j<(z?1:4)?w.slice(0,z?3:5)+(z?'HHHHHH':'HH')+w.slice(z?9:7):w);
+const frau=(n,v)=>{const z=n%3,o=KOPF[z][v];return[...(z==2&&v?['.....HH.....']:[]),...o,...haare(RUMPF[v],v,z)]};
+const dunkel=k=>'#'+(PAL[k]||k).slice(1).match(/../g).map(x=>(parseInt(x,16)*.72|0).toString(16).padStart(2,'0')).join('');
 const LEGS=[
  [['....FF.FF...','....CC.CC...','....CC.CC...','....KK.KKK..'],['...FF..FF...','..CC....CC..','.CC.....CCK.','.KK......KK.'],['....FFFF....','....CCFF....','....CCCC....','....KKKKK...']],
  [['...FF..FF...','...CC..CC...','...CC..CC...','...KK..KK...'],['...FF..FF...','...CC..CC...','...KK..CC...','.......KK...'],['...FF..FF...','...CC..CC...','...CC..KK...','...KK.......']]];
@@ -137,8 +150,8 @@ function spr(rows,m){const s=document.createElement('canvas');s.width=rows[0].le
 const flip=s=>{const o=document.createElement('canvas');o.width=s.width;o.height=s.height;const x=o.getContext('2d');x.scale(-1,1);x.drawImage(s,-s.width,0);return o};
 const GK=[{J:'L',A:'K',P:'K',C:'L'},{J:'T',A:'W',P:'D',C:'T'}];
 let SPR,KITS,kitKey='';
-function dress(){const k=G.tm.join();if(k==kitKey)return;kitKey=k;NAMES=[0,1].map(t=>TM(t).n);const a=TM(0);let b=TM(1);if(a.g==b.g)b=a.g=='w'?{...b,J:'#c83a9a',P:'#1a1420',C:'#c83a9a'}:{...b,J:'#fdfaf0',A:b.J,P:b.J,C:'#fdfaf0'};KITS=[a,b];
- SPR=[0,1].map(t=>[0,1,2,3,4,5].map(n=>{const q=n?KITS[t]:GK[t],m={J:q.J,A:q.A,P:q.P,C:q.C,H:'HhKrHK'[(n+t*2)%6],F:'FfFQFf'[(n+t)%6]};return BODY.map((b,v)=>LEGS[v?1:0].map(l=>{const s=spr([...b,...l],m);return[s,flip(s)]}))}))}
+function dress(){const k=G.tm.join()+G.fr;if(k==kitKey)return;kitKey=k;NAMES=[0,1].map(t=>TM(t).n);const a=TM(0);let b=TM(1);if(a.g==b.g)b=a.g=='w'?{...b,J:'#c83a9a',P:'#1a1420',C:'#c83a9a'}:{...b,J:'#fdfaf0',A:b.J,P:b.J,C:'#fdfaf0'};KITS=[a,b];
+ SPR=[0,1].map(t=>[0,1,2,3,4,5].map(n=>{const q=n?KITS[t]:GK[t],m={J:q.J,A:q.A,P:q.P,C:q.C,H:'HhKrHK'[(n+t*2)%6],F:'FfFQFf'[(n+t)%6],S:dunkel(q.J)};return BODY.map((m0,v)=>G.fr?frau(n+t,v):m0).map((b,v)=>LEGS[v?1:0].map(l=>{const s=spr([...b,...l],m);return[s,flip(s)]}))}))}
 const bg=document.createElement('canvas');bg.width=W;bg.height=H;
 {const x=bg.getContext('2d'),r=(k,a,b,w,h)=>{x.fillStyle=k;x.fillRect(a,b,w,h)};
  const fan=(a,b)=>{r(['#fdfaf0','#7a3fc0','#f27a1a','#5a4a70','#c9b8dc'][rnd()*5|0],a,b+3,5,4);r(['#e8b088','#a86a42','#6b4028'][rnd()*3|0],a+1,b,3,3)};
@@ -331,7 +344,7 @@ const lv=t=>human(t)?ME:LEVEL[G.mode=='demo'?1:G.level];
 function angriff(){const b=G.ball,t=G.angr,over=(G.time-G.len)/SEK();if(t==null||G.att!=t||over>45)return false;const vor=(b.x-320)*adir(t);
  if(over>25&&b.owner>=0&&vor<140)return false;
  return vor>-50&&(b.owner<0||G.pl[b.owner].n>0)}
-function fresh(mode){const d=mode=='demo',a=d?rnd()*8|0:opt.a,b=d?(a+1+(rnd()*7|0))%8:opt.b;return{mode,tm:[a,b],say:'',sayN:0,req:null,ges:{},frei:0,ruf:0,prob:[0,0],ein:null,ende:0,sch:-999,sx:0,sup:0,foul:null,level:opt.level,sp:opt.speed,nc:420,len:opt.len*60*SPEED[opt.speed]|0,half:1,time:0,score:[0,0],tick:0,sel:[4,10],charge:[0,0],ck:[0,0],fl:0,phase:'restart',timer:80,cam:128,camy:72,scorer:0,msg:'',last:0,sd:rnd()*999|0,dr:[null,null],dcd:[0,0],
+function fresh(mode){const d=mode=='demo',a=d?rnd()*8|0:opt.a,b=d?(a+1+(rnd()*7|0))%8:opt.b;return{mode,tm:[a,b],fr:opt.fr,say:'',sayN:0,req:null,ges:{},frei:0,ruf:0,prob:[0,0],ein:null,ende:0,sch:-999,sx:0,sup:0,foul:null,level:opt.level,sp:opt.speed,nc:420,len:opt.len*60*SPEED[opt.speed]|0,half:1,time:0,score:[0,0],tick:0,sel:[4,10],charge:[0,0],ck:[0,0],fl:0,phase:'restart',timer:80,cam:128,camy:72,scorer:0,msg:'',last:0,sd:rnd()*999|0,dr:[null,null],dcd:[0,0],
  pl:[0,1].flatMap(t=>HOME.map((h,n)=>({i:t*6+n,n,team:t,x:0,y:0,vx:0,vy:0,face:1,dx:1,dy:0,slide:0,stun:0,cd:0,air:0,ak:0,want:0,sup:0,fo:0,dz:0,gr:0,hard:.3,yel:0,out:0,fc:0}))),ball:{x:320,y:MY,z:0,vx:0,vy:0,vz:0,owner:-1,to:-1,safe:0,hold:0}}}
 function start(mode,ub){hush();try{song?.stop()}catch{}song=null;if(rep)endReel(false);G=fresh(mode);G.ub=ub||null;document.body.classList.toggle('ueben',!!ub);$('ub').hidden=!ub;dress();kickoff(mode=='demo'?+(rnd()<.5):0);paused=false;if(mode!='demo'){showMenu(false);audio();fetchClips();sfx.whistle(1);cv.focus({preventScroll:true})}}
 const spot=(p,k=0)=>{const d=adir(p.team),h=HOME[p.n];return[320+d*(Math.min(h[0],k?h[0]:-14)),MY+h[1]]};
@@ -575,10 +588,10 @@ function read(){const k=(...a)=>a.some(q=>key[q])?1:0,h=(...a)=>a.some(q=>hit[q]
    das zweite schickt nur seine Eingaben und zeigt den Stand geglättet an. */
 const net={room:null,r:null,me:0,code:'',peer:null,hits:0,rh:0,seen:0,evn:0,sayN:0,sent:0,wait:'',tg:null};
 const num=(v,a,b)=>clamp(+v||0,a,b),r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100;
-const pack=()=>({s:[G.tick,PH.indexOf(G.phase),G.half,G.time,G.len,G.score[0],G.score[1],G.sel[0],G.sel[1],r1(G.charge[1]),G.scorer,G.tm[0],G.tm[1],paused?1:0,r1(G.charge[0]),G.sp,G.sd],b:[r1(G.ball.x),r1(G.ball.y),r1(G.ball.z),r2(G.ball.vx),r2(G.ball.vy),G.ball.owner],
+const pack=()=>({s:[G.tick,PH.indexOf(G.phase),G.half,G.time,G.len,G.score[0],G.score[1],G.sel[0],G.sel[1],r1(G.charge[1]),G.scorer,G.tm[0],G.tm[1],paused?1:0,r1(G.charge[0]),G.sp,G.sd,G.fr],b:[r1(G.ball.x),r1(G.ball.y),r1(G.ball.z),r2(G.ball.vx),r2(G.ball.vy),G.ball.owner],
  p:G.pl.map(p=>[r1(p.x),r1(p.y),r2(p.vx),r2(p.vy),r1(p.dx),r1(p.dy),p.face,Math.max(0,p.slide),Math.max(0,p.stun),p.out,Math.max(0,p.air),p.ak,Math.max(0,p.sup||0),Math.max(0,p.dz||0),p.gr>0?1:0]),m:G.msg,y:[G.sayN,G.say],e:evs,f:G.phase=='card'?[G.foul.p,G.foul.card]:0});
 const PH=['restart','play','goal','card','half','over'];
-function unpack(d){if(!Array.isArray(d?.s)||!Array.isArray(d.p)||!Array.isArray(d.b))return;const s=d.s,fst=G.mode!='net';if(fst)G=fresh('net');G.tick=num(s[0],0,1e9);G.phase=PH[num(s[1],0,5)|0];G.half=num(s[2],1,2);G.time=num(s[3],0,1e6);G.len=num(s[4],60,1e6);G.score=[num(s[5],0,99),num(s[6],0,99)];G.sel=[num(s[7],0,11)|0,num(s[8],0,11)|0];G.charge=[num(s[14],0,36),num(s[9],0,36)];G.scorer=num(s[10],0,1)|0;G.tm=[num(s[11],0,7)|0,num(s[12],0,7)|0];net.hp=!!s[13];G.sp=num(s[15],0,2)|0;G.sd=num(s[16],0,999)|0;
+function unpack(d){if(!Array.isArray(d?.s)||!Array.isArray(d.p)||!Array.isArray(d.b))return;const s=d.s,fst=G.mode!='net';if(fst)G=fresh('net');G.tick=num(s[0],0,1e9);G.phase=PH[num(s[1],0,5)|0];G.half=num(s[2],1,2);G.time=num(s[3],0,1e6);G.len=num(s[4],60,1e6);G.score=[num(s[5],0,99),num(s[6],0,99)];G.sel=[num(s[7],0,11)|0,num(s[8],0,11)|0];G.charge=[num(s[14],0,36),num(s[9],0,36)];G.scorer=num(s[10],0,1)|0;G.tm=[num(s[11],0,7)|0,num(s[12],0,7)|0];net.hp=!!s[13];G.sp=num(s[15],0,2)|0;G.sd=num(s[16],0,999)|0;G.fr=num(s[17],0,1)|0;
  G.msg=String(d.m||'').slice(0,60);const b=G.ball,q=d.b;b.owner=num(q[5],-1,11)|0;b.vx=num(q[3],-9,9);b.vy=num(q[4],-9,9);b.z=num(q[2],0,200);b.tx=num(q[0],0,W);b.ty=num(q[1],0,H);if(fst||hyp(b.tx-b.x,b.ty-b.y)>50){b.x=b.tx;b.y=b.ty}
  G.pl.forEach((p,i)=>{const a=d.p[i]||[];p.tx=num(a[0],-999,W);p.ty=num(a[1],-999,H);p.vx=num(a[2],-5,5);p.vy=num(a[3],-5,5);p.dx=num(a[4],-1,1);p.dy=num(a[5],-1,1);p.face=a[6]<0?-1:1;p.slide=num(a[7],0,99);p.stun=num(a[8],0,999);p.out=a[9]?1:0;p.air=num(a[10],0,46);p.ak=num(a[11],0,9)|0;p.sup=num(a[12],0,99);p.dz=num(a[13],0,99);p.gr=a[14]?1:0;if(fst||hyp(p.tx-p.x,p.ty-p.y)>40){p.x=p.tx;p.y=p.ty}});
  G.foul=Array.isArray(d.f)?{p:num(d.f[0],0,11)|0,card:num(d.f[1],0,2)|0}:null;if(G.phase=='card'&&!G.foul)G.phase='play';
@@ -634,7 +647,7 @@ function bestOf(){for(const c of rec.clips)if(!c.f)cutClip(c);const l=rec.clips.
  const[a,b]=G.score;if(a!=b&&!out.some(c=>c.say.startsWith('trouble'))){const win=a>b?0:1,c=out.filter(c=>c.k=='goal'&&c.title.endsWith(art(win))).pop();if(c)c.say=line('trouble',1-win)}
  return out}
 function reel(){const l=rec.G===G?bestOf():[];if(!l.length){showMenu(true);return}
- if(menuOpen)showMenu(false);rep={l,i:-1,sp:G.sp,g:{...fresh('replay'),tm:[...G.tm]}};document.body.classList.add('reel');$('reel').hidden=false;nextScene()}
+ if(menuOpen)showMenu(false);rep={l,i:-1,sp:G.sp,g:{...fresh('replay'),tm:[...G.tm],fr:G.fr}};document.body.classList.add('reel');$('reel').hidden=false;nextScene()}
 function nextScene(){if(!rep)return;if(++rep.i>=rep.l.length)return endReel();const c=rep.c=rep.l[rep.i];rep.pos=c.f[0].n;rep.k=0;rep.said=0;
  $('cap').textContent=`Beste Szenen ${rep.i+1} von ${rep.l.length}: ${c.min}. Minute, ${c.title}`;show(0,0);const b=rep.g.ball;rep.g.cam=clamp(b.x-VW/2,0,W-VW);rep.g.camy=clamp(b.y-VH/2,0,H-VH)}
 function endReel(menu=true){rep=null;heard=[];document.body.classList.remove('reel');$('reel').hidden=true;hush();if(menu)showMenu(true)}
@@ -742,9 +755,9 @@ addEventListener('raumton',()=>{if(!redet()&&ac)audio();lautBild()});
  $('vb').onclick=()=>{audio();auf($('vk').hidden);cv.focus({preventScroll:true})};
  $('vr').oninput=()=>{opt[lautArt()]=+$('vr').value;lautBild();save();auf(true)};$('vs').oninput=()=>{window.RAUM?.stimme?.($('vs').value/100);lautBild();auf(true)};$('vr').onchange=$('vs').onchange=()=>cv.focus({preventScroll:true})}
 function save(){try{localStorage.flutlichtkick=JSON.stringify(opt)}catch{}}
-function marks(){for(const[id,k]of[['lv','level'],['ln','len'],['sp','speed']])for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.v==opt[k]);$('snd').textContent=opt.sound?'Ton an':'Ton aus';$('snd').setAttribute('aria-pressed',opt.sound);$('voc').textContent=opt.voice?'Sprecher an':'Sprecher aus';$('voc').setAttribute('aria-pressed',opt.voice);$('fan').textContent=opt.fans?'Fangesang an':'Fangesang aus';$('fan').setAttribute('aria-pressed',opt.fans);opt.speed=num(opt.speed,0,2)|0;opt.laut=num(opt.laut,0,100)|0;opt.lautRede=num(opt.lautRede,0,100)|0;lautBild();opt.a=num(opt.a,0,7)|0;opt.b=num(opt.b,0,7)|0;if(opt.a==opt.b)opt.b=(opt.a+1)%8;$('ta').value=opt.a;$('tb').value=opt.b}
+function marks(){for(const[id,k]of[['lv','level'],['ln','len'],['sp','speed'],['fr','fr']])for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',+b.dataset.v==opt[k]);$('snd').textContent=opt.sound?'Ton an':'Ton aus';$('snd').setAttribute('aria-pressed',opt.sound);$('voc').textContent=opt.voice?'Sprecher an':'Sprecher aus';$('voc').setAttribute('aria-pressed',opt.voice);$('fan').textContent=opt.fans?'Fangesang an':'Fangesang aus';$('fan').setAttribute('aria-pressed',opt.fans);opt.speed=num(opt.speed,0,2)|0;opt.fr=num(opt.fr,0,1)|0;opt.laut=num(opt.laut,0,100)|0;opt.lautRede=num(opt.lautRede,0,100)|0;lautBild();opt.a=num(opt.a,0,7)|0;opt.b=num(opt.b,0,7)|0;if(opt.a==opt.b)opt.b=(opt.a+1)%8;$('ta').value=opt.a;$('tb').value=opt.b}
 for(const[i,k]of[['ta','a'],['tb','b']]){$(i).innerHTML=TEAMS.map((t,n)=>`<option value="${n}">${t.n}</option>`).join('');$(i).onchange=()=>{const o=k=='a'?'b':'a',old=opt[k];opt[k]=+$(i).value;if(opt[k]==opt[o])opt[o]=old;save();marks()}}
-for(const[id,k]of[['lv','level'],['ln','len'],['sp','speed']])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;opt[k]=+b.dataset.v;audio();save();marks()});
+for(const[id,k]of[['lv','level'],['ln','len'],['sp','speed'],['fr','fr']])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;opt[k]=+b.dataset.v;if(k=='fr'&&G.mode=='demo')G.fr=opt.fr;audio();save();marks()});
 const solo=m=>{if(net.r)bye();start(m)};$('one').onclick=()=>solo('one');$('two').onclick=()=>solo('two');$('leave').onclick=()=>bye();$('again').onclick=()=>start('net');$('pause').onclick=()=>{if(G.phase!='over')showMenu(true)};
 const wirt=()=>open(String(1000+rnd()*9000|0));
 // Gegnersuche der öffentlichen Fassung (online/raum.js): Liste, Name und Annehmen zeichnet raum.js selbst
